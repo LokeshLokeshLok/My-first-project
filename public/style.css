@@ -186,11 +186,6 @@
   background: white;
 }
 
-.upi-open-link {
-  display: inline-block;
-  text-decoration: none;
-}
-
 * { box-sizing: border-box; }
 
 .hidden { display: none !important; }

@@ -53,19 +53,9 @@ http://localhost:3000
 
 Tap **Get the app** on the website for device-specific install instructions. Mobile installation requires an HTTPS website address; a local address such as `http://192.168.x.x:3000` is only for testing and cannot install the app. On Android, use the install prompt or Chrome's **Install app** option. On iPhone/iPad, open the HTTPS site in Safari, tap **Share**, then **Add to Home Screen**. This creates an installable web app, not an APK download. The app shell can open offline, but product, account, checkout, and order data still require a network connection.
 
-### Direct UPI QR setup
+### Direct UPI QR checkout
 
-Copy `.env.example` to `.env`, then set the shop's real UPI ID (`UPI_VPA`). The optional display name (`UPI_PAYEE_NAME`) defaults to SmartBasket when left blank. UPI checkout stays disabled until a valid merchant ID is configured; do not use a customer's ID or a placeholder. The app generates a QR locally for Google Pay, PhonePe, Paytm, and other UPI apps; it does not send payment details to a gateway. Direct UPI transfers cannot be verified automatically. Submitted UPI orders remain `Awaiting payment verification` until an admin checks the merchant account and confirms receipt in the admin payment review panel. Cash on Delivery remains available.
-
-In PowerShell, create the local configuration file with:
-
-```powershell
-Copy-Item .env.example .env
-notepad .env
-npm start
-```
-
-Replace all example values before using the app. `.env` is ignored by Git; never share it or commit private account information. Never treat a customer-submitted confirmation as proof that money was received.
+The checkout displays the shop QR image at `public/upi-qr.jpg`. Replace that file with the shop's QR to change the payment destination. Customers scan it with a UPI app and enter the exact order total shown in checkout. The app records the order as awaiting verification after the customer reports payment; an admin must check the merchant account and confirm receipt in the admin payment review panel. Cash on Delivery remains available. Never treat a customer-submitted confirmation as proof that money was received.
 
 ## Account roles
 

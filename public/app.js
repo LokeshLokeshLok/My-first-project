@@ -1657,7 +1657,7 @@ async function loadPendingUpiPayments() {
         <div>
           <strong>Order #${escapeHTML(payment.orderId)} · ${money(payment.total)}</strong>
           <p>${escapeHTML(payment.customerName)} (${escapeHTML(payment.customerEmail)})</p>
-          <p>UPI reference: ${escapeHTML(payment.reference)}</p>
+          <p>Order payment reference: ${escapeHTML(payment.reference)}</p>
           <p>${escapeHTML(payment.address)}</p>
         </div>
         <button class="primary-btn" type="button" data-verify-upi-order="${escapeHTML(payment.orderId)}">Verify received & confirm</button>
@@ -1972,10 +1972,8 @@ async function handleCheckout(event) {
       return;
     }
 
-    document.getElementById('upi-qr-image').src = data.qrCode;
     document.getElementById('upi-qr-amount').textContent = money(data.amount);
     document.getElementById('upi-qr-reference').textContent = data.reference;
-    document.getElementById('upi-open-link').href = data.upiUri;
     document.getElementById('checkout-form').classList.add('hidden');
     document.getElementById('upi-qr-panel').classList.remove('hidden');
   } catch (error) {
@@ -2437,17 +2435,17 @@ function updatePaymentForm() {
   const cashOnDelivery = document.getElementById('payment-method').value === 'Cash on Delivery';
   const submitButton = document.getElementById('place-order-btn');
   const configStatus = document.getElementById('upi-config-status');
-  submitButton.textContent = cashOnDelivery ? 'Place cash-on-delivery order' : 'Generate UPI QR';
+  submitButton.textContent = cashOnDelivery ? 'Place cash-on-delivery order' : 'Show payment QR';
   submitButton.disabled = !cashOnDelivery && state.upiConfigured !== true;
   document.getElementById('payment-help').textContent = cashOnDelivery
     ? 'Your order will be confirmed now. Pay in cash when it is delivered.'
-    : 'Scan using Google Pay, PhonePe, Paytm, or another UPI app. The store manually verifies payment.';
+    : 'Scan the shop QR and enter the exact amount shown. The store manually verifies payment.';
   configStatus.classList.toggle('hidden', cashOnDelivery || state.upiConfigured === true);
   if (!cashOnDelivery) {
     configStatus.textContent = state.upiConfigurationError
       ? 'UPI configuration could not be checked. Refresh the page to retry. Cash on Delivery is still available.'
       : state.upiConfigured === false
-      ? 'UPI checkout is not set up: add your shop UPI ID to UPI_VPA in the server .env file and restart the app. Cash on Delivery is still available.'
+      ? 'UPI QR checkout is unavailable. Cash on Delivery is still available.'
       : 'Checking shop UPI configuration…';
   }
 }

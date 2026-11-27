@@ -7,7 +7,6 @@ const path = require('path');
 const crypto = require('crypto');
 const { promisify } = require('util');
 const nodemailer = require('nodemailer');
-const QRCode = require('qrcode');
 const catalog = require('./catalog');
 const { getProductOptions } = require('./public/product-options');
 
@@ -21,7 +20,6 @@ const otpRequestsByEmail = new Map();
 const otpRequestsByIp = new Map();
 const otpHashKey = crypto.randomBytes(32);
 const otpChallengeLifetimeMs = 10 * 60 * 1000;
-const isValidUpiVpa = (value) => /^[A-Za-z0-9._-]{1,200}@[A-Za-z0-9.-]{2,100}$/.test(String(value || '').trim());
 const demoPrivilegedAccounts = {
   admin: {
     email: 'admin@smartbasket.demo',
@@ -740,12 +738,9 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 app.get('/api/payments/upi/config', (req, res) => {
-  const configured = isValidUpiVpa(process.env.UPI_VPA);
   res.json({
-    configured,
-    message: configured
-      ? 'UPI QR payments are ready.'
-      : 'UPI QR payments need the shop UPI ID. Set UPI_VPA in the server .env file and restart.'
+    configured: true,
+    message: 'UPI QR payments are ready.'
   });
 });
 
@@ -1567,38 +1562,23 @@ app.post('/api/orders', authenticate, requireRole('user'), async (req, res) => {
 });
 
 app.post('/api/payments/upi/qr', authenticate, requireRole('user'), async (req, res) => {
-  const vpa = String(process.env.UPI_VPA || '').trim();
-  if (!isValidUpiVpa(vpa)) {
-    return res.status(503).json({ success: false, message: 'UPI QR is not configured. Set the shop UPI_VPA on the server.' });
-  }
-
   try {
     const deliveryAddress = typeof req.body?.address === 'string' ? req.body.address.trim() : '';
     if (!deliveryAddress) return res.status(400).json({ success: false, message: 'Enter a delivery address.' });
 
     const priced = await getPricedCart(req.body?.cart);
     const reference = `SB${Date.now()}${crypto.randomInt(100000, 1000000)}`;
-    const payeeName = String(process.env.UPI_PAYEE_NAME || 'SmartBasket').trim().slice(0, 50);
-    const upiUri = `upi://pay?${new URLSearchParams({
-      pa: vpa,
-      pn: payeeName || 'SmartBasket',
-      am: priced.total.toFixed(2),
-      cu: 'INR',
-      tn: `SmartBasket order ${reference}`,
-      tr: reference
-    }).toString()}`;
-    const qrCode = await QRCode.toDataURL(upiUri, { errorCorrectionLevel: 'M', margin: 2, width: 320 });
 
     await run(
       `INSERT INTO payment_intents (gateway_order_id, user_id, amount, address, cart_json)
        VALUES (?, ?, ?, ?, ?)`,
       [`upi_${reference}`, req.user.id, Math.round(priced.total * 100), deliveryAddress, JSON.stringify(priced.cart)]
     );
-    res.json({ success: true, reference, amount: priced.total, qrCode, upiUri });
+    res.json({ success: true, reference, amount: priced.total });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
-    console.error('UPI QR generation failed:', error);
-    res.status(500).json({ success: false, message: 'UPI QR could not be generated. Please try again.' });
+    console.error('UPI payment request creation failed:', error);
+    res.status(500).json({ success: false, message: 'UPI payment request could not be created. Please try again.' });
   }
 });
 
@@ -1702,9 +1682,6 @@ async function startServer() {
     if (!configuredAccount) {
       console.warn(`${role} login is disabled until ${role.toUpperCase()}_EMAIL and ${role.toUpperCase()}_PASSWORD are set in .env.`);
     }
-  }
-  if (!isValidUpiVpa(process.env.UPI_VPA)) {
-    console.warn('UPI QR checkout is disabled until a valid merchant UPI_VPA is set in .env.');
   }
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Smart Basket API running on port ${PORT}`);

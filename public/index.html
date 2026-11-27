@@ -551,17 +551,16 @@
               <option value="Cash on Delivery">Cash on Delivery</option>
             </select>
           </label>
-          <p id="payment-help" class="face-help">Scan the QR using any UPI app. Payment is checked manually by the store.</p>
+          <p id="payment-help" class="face-help">Scan the shop QR and enter the exact amount shown. The store manually verifies payment.</p>
           <p id="upi-config-status" class="upi-config-status hidden" role="status"></p>
-          <button type="submit" class="primary-btn wide" id="place-order-btn">Generate UPI QR</button>
+          <button type="submit" class="primary-btn wide" id="place-order-btn">Show payment QR</button>
         </form>
         <div id="upi-qr-panel" class="upi-qr-panel hidden">
-          <p>Scan with any UPI app and pay the exact amount shown.</p>
-          <img id="upi-qr-image" class="upi-qr-image" alt="UPI payment QR code" />
+          <p>Scan this shop QR with any UPI app and pay the exact amount shown.</p>
+          <img id="upi-qr-image" class="upi-qr-image" src="/upi-qr.jpg" alt="Shop UPI payment QR code" />
           <strong id="upi-qr-amount"></strong>
-          <p>UPI reference: <strong id="upi-qr-reference"></strong></p>
+          <p>Order payment reference: <strong id="upi-qr-reference"></strong></p>
           <p class="face-help">After paying, select “I have sent the payment”. The order will stay pending until the store verifies the transfer.</p>
-          <a id="upi-open-link" class="secondary-btn upi-open-link" href="#">Open a UPI app on this device</a>
           <button type="button" class="primary-btn wide" id="upi-payment-sent-btn">I have sent the payment</button>
           <button type="button" class="clear-link" id="upi-cancel-btn">Back to checkout</button>
         </div>
