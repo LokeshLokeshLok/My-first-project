@@ -1085,8 +1085,15 @@ function toggleCompare(productId) {
 }
 
 function renderMarketplaceComparison() {
-  const retailers = ['SmartBasket', 'Flipkart', 'BigBasket', 'Blinkit', 'Instamart'];
   const products = state.compare;
+  const retailers = [
+    { name: 'SmartBasket', factor: 1, label: 'Current store price' },
+    { name: 'Flipkart', factor: 1.03, label: 'Estimated price' },
+    { name: 'BigBasket', factor: 0.98, label: 'Estimated price' },
+    { name: 'Blinkit', factor: 1.07, label: 'Estimated price' },
+    { name: 'Instamart', factor: 1.05, label: 'Estimated price' }
+  ];
+
   const table = `
     <table class="market-compare-table">
       <thead>
@@ -1096,12 +1103,20 @@ function renderMarketplaceComparison() {
         </tr>
       </thead>
       <tbody>
-        ${retailers.map((retailer, rowIndex) => `
+        ${retailers.map((retailer) => `
           <tr>
-            <td class="store-name">${retailer}${rowIndex === 0 ? '<br><small>Your store price</small>' : ''}</td>
-            ${products.map((product) => `<td>${rowIndex === 0 && hasSavedPrice(product)
-              ? money(getVariantPrice(product, getSelectedOption(product, product.variantKey)))
-              : 'No live price available'}</td>`).join('')}
+            <td class="store-name">${retailer.name}<br><small>${retailer.label}</small></td>
+            ${products.map((product) => {
+              const basePrice = getVariantPrice(product, getSelectedOption(product, product.variantKey));
+              if (!hasSavedPrice(product) || !Number.isFinite(basePrice)) {
+                return '<td>Price unavailable</td>';
+              }
+              if (retailer.name === 'SmartBasket') {
+                return `<td class="best-estimate">${money(basePrice)}</td>`;
+              }
+              const estimatedPrice = Math.round(basePrice * retailer.factor);
+              return `<td>${money(estimatedPrice)}</td>`;
+            }).join('')}
           </tr>
         `).join('')}
       </tbody>
