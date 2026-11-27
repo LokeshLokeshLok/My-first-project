@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBasket Grocery Market</title>
+    <meta name="theme-color" content="#16834b" />
+    <meta name="description" content="Shop fresh groceries with SmartBasket." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css?v=20261125-1015" />
+  </head>
+  <body>
+    <div class="top-strip">
+      <div class="wrap">
+        <span>Free delivery above ₹499</span>
+        <span>Cashback offers</span>
+        <span>Fresh groceries daily</span>
+      </div>
+    </div>
+
+    <div id="app-shell" class="hidden">
+      <header class="main-header">
+        <div class="wrap header-main">
+          <div class="brand-zone">
+            <div class="brand-mark">
+              <img src="/images/smartbasket-logo.png" alt="SmartBasket grocery logo" />
+            </div>
+            <div>
+              <p class="brand-label">SmartBasket</p>
+              <small>Fresh & Fast</small>
+            </div>
+          </div>
+
+          <div class="search-wrap">
+            <input id="global-search" type="text" placeholder="Search for groceries, dairy, fruits, snacks..." />
+            <button class="primary-btn search-btn">Search</button>
+          </div>
+
+          <div class="header-actions">
+            <span class="user-pill" id="user-pill">Guest</span>
+            <button class="install-app-btn" type="button" data-install-app>Get the app</button>
+            <button class="login-btn" id="login-btn">Login</button>
+            <button class="cart-btn" id="cart-btn">
+              <span>Cart</span>
+              <strong id="cart-count">0</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="wrap nav-row">
+          <div class="nav-links">
+            <button class="nav-item active" data-scroll-target="top-strip">Home</button>
+            <div class="products-dropdown">
+              <button class="nav-item products-toggle" id="products-toggle" type="button">Products</button>
+              <div class="products-menu hidden" id="products-menu"></div>
+            </div>
+            <button class="nav-item customer-view" id="food-list-btn" type="button" aria-controls="food-list-section">Food List</button>
+            <button class="nav-item" data-sort-shortcut="price-low">Offers</button>
+            <button class="nav-item" data-sort-shortcut="rating">Fresh Deals</button>
+            <button class="nav-item" data-category-shortcut="Vegetables & Fresh Produce">Vegetables</button>
+            <button class="nav-item" data-category-shortcut="Dairy, Refrigerated & Eggs">Dairy</button>
+            <button class="nav-item" data-category-shortcut="Household & Personal Care">Household</button>
+          </div>
+          <div class="location-badge">Deliver to: Bengaluru, 560001</div>
+        </div>
+      </header>
+
+      <main class="page-wrap">
+      <section class="hero-grid customer-view">
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <span class="tag">Super savings</span>
+            <h1>Fresh groceries for every family need.</h1>
+            <p>
+              Save more on fruits, dairy, staples, breakfast essentials, and daily essentials with smart delivery.
+            </p>
+            <div class="hero-buttons">
+              <button class="primary-btn" id="shop-now-btn">Shop now</button>
+              <button class="secondary-btn" type="button" data-install-app>Get the app</button>
+              <button class="secondary-btn" id="face-login-btn">Face login</button>
+            </div>
+            <div class="mini-metrics">
+              <div><strong>300+</strong><span>grocery items</span></div>
+              <div><strong>18 min</strong><span>avg delivery</span></div>
+              <div><strong>4.8/5</strong><span>customer rating</span></div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="discount-card">Saved catalogue prices</div>
+            <img id="hero-image" alt="Fresh groceries" />
+          </div>
+        </div>
+
+        <aside class="side-offers">
+          <div class="offer-card green">
+            <small>Fresh harvest</small>
+            <h3>Vegetables & Fruits</h3>
+            <button class="mini-btn" data-category-shortcut="Vegetables & Fresh Produce">Explore</button>
+          </div>
+          <div class="offer-card orange">
+            <small>Smart basket</small>
+            <h3>Budget picks</h3>
+            <button class="mini-btn" data-sort-shortcut="price-low">View deals</button>
+          </div>
+        </aside>
+      </section>
+
+      <section class="category-strip customer-view">
+        <button class="category-item" data-category-shortcut="Fruits & Berries"><span>🍎</span><p>Fruits</p></button>
+        <button class="category-item" data-category-shortcut="Vegetables & Fresh Produce"><span>🥬</span><p>Veggies</p></button>
+        <button class="category-item" data-category-shortcut="Dairy, Refrigerated & Eggs"><span>🥛</span><p>Dairy</p></button>
+        <button class="category-item" data-category-shortcut="Grains, Flours & Millets"><span>🍚</span><p>Staples</p></button>
+        <button class="category-item" data-category-shortcut="Dairy, Refrigerated & Eggs"><span>🥚</span><p>Breakfast</p></button>
+        <button class="category-item" data-category-shortcut="Snacks, Bakery & Beverages"><span>🥜</span><p>Snacks</p></button>
+      </section>
+
+      <section class="food-list-section customer-view" id="food-list-section" aria-labelledby="food-list-title">
+        <div class="panel-top food-list-heading">
+          <div>
+            <p class="section-label">Plan something delicious</p>
+            <h2 id="food-list-title">Featured dishes</h2>
+            <p class="muted-copy" id="recipe-description">Start with palav, noodles, rice bath, biryani, or paneer kadai.</p>
+          </div>
+          <button type="button" class="secondary-btn recipe-catalog-toggle" id="recipe-catalog-toggle" aria-pressed="false">Browse all dishes</button>
+        </div>
+        <div class="recipe-controls hidden" id="recipe-controls">
+          <label class="recipe-search">
+            <span class="sr-only">Search recipes</span>
+            <input id="recipe-search" type="search" placeholder="Search biryani, paneer kadai, dosa, poha..." />
+          </label>
+          <label class="recipe-region-filter">
+            <span class="sr-only">Filter recipes by cuisine or region</span>
+            <select id="recipe-region-filter" aria-label="Filter recipes by cuisine or region">
+              <option value="All">All cuisines and regions</option>
+            </select>
+          </label>
+        </div>
+        <p class="recipe-catalog-note hidden" id="recipe-catalog-note">Browse all 240 distinct Indian dishes. Each dish appears once; turn pages to discover more recipes.</p>
+        <p class="recipe-count" id="recipe-count" aria-live="polite"></p>
+        <div class="recipe-grid" id="recipe-grid" aria-label="Food list"></div>
+        <div class="recipe-pagination" id="recipe-pagination" aria-label="Recipe pages"></div>
+        <div class="recipe-detail hidden" id="recipe-detail" aria-live="polite"></div>
+      </section>
+
+      <section class="customer-feedback-section customer-view" id="customer-feedback-section" aria-labelledby="customer-feedback-title">
+        <div class="feedback-intro">
+          <span class="feedback-icon" aria-hidden="true">💬</span>
+          <div>
+            <p class="section-label">Your voice matters</p>
+            <h2 id="customer-feedback-title">Help us make SmartBasket better</h2>
+            <p class="muted-copy">Share an idea, tell us what didn’t work, or suggest something you’d like us to add. Our team reads every note.</p>
+          </div>
+        </div>
+        <form id="customer-feedback-form" class="customer-feedback-form">
+          <label>
+            What is your feedback about?
+            <select id="customer-feedback-topic" name="topic" required>
+              <option value="Website">Website and shopping experience</option>
+              <option value="Food & recipes">Food list and recipes</option>
+              <option value="Grocery products">Grocery products</option>
+              <option value="Delivery">Delivery</option>
+              <option value="Customer service">Customer service</option>
+              <option value="Other">Other suggestion</option>
+            </select>
+          </label>
+          <label>
+            Your rating
+            <select name="rating" required aria-label="Rate your experience from one to five stars">
+              <option value="5">★★★★★ · Loved it</option>
+              <option value="4">★★★★☆ · Good</option>
+              <option value="3">★★★☆☆ · It was okay</option>
+              <option value="2">★★☆☆☆ · Needs work</option>
+              <option value="1">★☆☆☆☆ · Not good</option>
+            </select>
+          </label>
+          <label class="feedback-message-field">
+            Tell us in your own words
+            <textarea name="message" minlength="10" maxlength="2000" rows="4" placeholder="What should we improve? Your details help us make a real change..." required></textarea>
+            <small>10–2000 characters · Your feedback is shared privately with the SmartBasket team.</small>
+          </label>
+          <button class="primary-btn feedback-submit" type="submit">Send my feedback</button>
+        </form>
+        <div class="my-feedback">
+          <h3>Your recent suggestions</h3>
+          <div id="my-customer-feedback" class="feedback-list" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="marketplace-layout customer-view">
+        <aside class="filter-panel">
+          <div class="filter-header">
+            <h3>Filters</h3>
+            <button class="clear-link" id="clear-compare-btn">Clear compare</button>
+          </div>
+
+          <div class="filter-block">
+            <h4>Categories</h4>
+            <div class="chip-list" id="category-list"></div>
+          </div>
+
+          <div class="filter-block">
+            <h4>Price</h4>
+            <div class="range-box">
+              <label>
+                Max ₹
+                <input id="max-price" type="number" value="500" min="50" step="10" />
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-block">
+            <h4>AI smart list</h4>
+            <div class="smart-form">
+              <input id="smart-query" type="text" value="breakfast" />
+              <input id="smart-budget" type="number" value="1000" />
+              <button class="primary-btn" id="smart-suggest-btn">Suggest</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="catalog-panel hidden">
+          <div class="panel-top">
+            <div>
+              <p class="section-label">Top picks</p>
+              <h2>Fresh deals for you</h2>
+            </div>
+            <div class="sort-box">
+              <label for="sort-select">Sort by</label>
+              <select id="sort-select">
+                <option value="popular">Popularity</option>
+                <option value="price-low">Price low-high</option>
+                <option value="price-high">Price high-low</option>
+                <option value="rating">Customer rating</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="product-grid" id="product-grid"></div>
+        </div>
+      </section>
+
+      <section class="recommend-row customer-view">
+        <div class="recommend-box">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Budget picks</p>
+              <h3>Smart suggestions</h3>
+            </div>
+          </div>
+          <div class="suggestion-list" id="suggestion-list"></div>
+        </div>
+
+        <div class="recommend-box">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Compare</p>
+              <h3>Product comparison</h3>
+            </div>
+          </div>
+          <div class="compare-grid" id="compare-grid"></div>
+        </div>
+      </section>
+
+      <section class="history-panel customer-view">
+        <div class="panel-top compact">
+          <div>
+            <p class="section-label">Order history</p>
+            <h3>Recent activity</h3>
+          </div>
+        </div>
+        <div id="purchased-expiry-alerts"></div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+
+      <section class="history-panel customer-view" id="support-panel">
+        <div class="panel-top compact">
+          <div>
+            <p class="section-label">Customer helpline</p>
+            <h3>Report an issue</h3>
+          </div>
+        </div>
+        <p class="muted-copy">Send a question or report a problem. You can track the support team’s reply here.</p>
+        <form id="support-form" class="support-form">
+          <label>
+            Issue
+            <input id="support-subject" type="text" maxlength="120" placeholder="For example: missing item in my order" required />
+          </label>
+          <label>
+            Details
+            <textarea id="support-description" rows="3" maxlength="2000" placeholder="Tell us what happened and how we can help" required></textarea>
+          </label>
+          <button class="primary-btn" type="submit">Send to helpline</button>
+        </form>
+        <div class="panel-top compact support-list-heading">
+          <h3>My support requests</h3>
+        </div>
+        <div id="customer-support-list" class="management-list"></div>
+      </section>
+
+      <section class="admin-panel hidden" id="management-panel">
+        <div class="panel-top compact">
+          <div>
+            <p class="section-label" id="management-role-label">Store tools</p>
+            <h3 id="management-title">Inventory management</h3>
+          </div>
+        </div>
+        <div class="stats-grid hidden" id="stats-grid"></div>
+        <p id="management-description" class="muted-copy"></p>
+        <div id="management-list" class="management-list"></div>
+        <div id="order-fulfillment-panel" class="admin-only-work hidden">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Order fulfillment</p>
+              <h3>Update delivery progress</h3>
+            </div>
+          </div>
+          <p class="muted-copy">Advance each order one step at a time. Customers see status changes in their live tracking panel.</p>
+          <div id="admin-order-list" class="management-list"></div>
+        </div>
+        <div id="upi-review-panel" class="admin-only-work hidden">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Payment review</p>
+              <h3>UPI payments awaiting verification</h3>
+            </div>
+          </div>
+          <p class="muted-copy">Check the payment in the merchant bank/UPI app before confirming it here.</p>
+          <div id="upi-review-list" class="management-list"></div>
+        </div>
+        <div id="admin-support-panel" class="admin-only-work hidden">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Customer helpline</p>
+              <h3>Track and resolve issues</h3>
+            </div>
+          </div>
+          <p class="muted-copy">Review customer reports, update their status, and send a resolution or reply.</p>
+          <div id="admin-support-list" class="management-list"></div>
+        </div>
+        <div id="admin-feedback-panel" class="admin-only-work hidden">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Customer feedback</p>
+              <h3>Ideas and dish reviews</h3>
+            </div>
+          </div>
+          <p class="muted-copy">Read private customer suggestions and ratings for individual dishes.</p>
+          <div id="admin-feedback-list" class="feedback-list management-list"></div>
+        </div>
+        <div id="vendor-tools-panel" class="admin-only-work hidden">
+          <div class="panel-top compact">
+            <div>
+              <p class="section-label">Goods in transit</p>
+              <h3>Record incoming stock</h3>
+            </div>
+          </div>
+          <p class="muted-copy">Log expected deliveries. Mark goods received to add their quantities to available stock.</p>
+          <form id="incoming-stock-form" class="support-form">
+            <label>
+              Product
+              <select id="incoming-product" required></select>
+            </label>
+            <label>
+              Quantity arriving
+              <input id="incoming-quantity" type="number" min="1" max="1000000" step="1" required />
+            </label>
+            <label>
+              Expected arrival
+              <input id="incoming-date" type="date" required />
+            </label>
+            <button class="primary-btn" type="submit">Record incoming goods</button>
+          </form>
+          <div id="incoming-stock-list" class="management-list"></div>
+          <div class="panel-top compact estimator-heading">
+            <div>
+              <p class="section-label">Price estimator</p>
+              <h3>Estimate a selling price</h3>
+            </div>
+          </div>
+          <p class="muted-copy">Enter your unit cost and target margin. The estimate is a simple cost-plus calculation, not a live market quote.</p>
+          <form id="price-estimator-form" class="support-form">
+            <label>
+              Product
+              <select id="estimate-product" required></select>
+            </label>
+            <label>
+              Unit cost (₹)
+              <input id="estimate-cost" type="number" min="0.01" max="1000000" step="0.01" required />
+            </label>
+            <label>
+              Target margin (%)
+              <input id="estimate-margin" type="number" min="0" max="1000" step="0.1" value="20" required />
+            </label>
+            <p id="price-estimate-result" class="estimate-result" aria-live="polite">Enter a cost to calculate a suggested price.</p>
+            <button class="secondary-btn" id="apply-estimated-price" type="button" disabled>Copy estimate to price field</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <aside class="cart-panel" id="cart-panel">
+      <div class="cart-head">
+        <div>
+          <p class="section-label">My cart</p>
+          <h3>Cart summary</h3>
+        </div>
+        <button class="close-btn" id="close-cart-btn">×</button>
+      </div>
+
+      <div class="cart-items" id="cart-items"></div>
+
+      <div class="cart-footer">
+        <div class="total-row">
+          <span>Items</span>
+          <strong id="cart-total-items">0</strong>
+        </div>
+        <div class="total-row">
+          <span>Total</span>
+          <strong id="cart-total-price">₹0</strong>
+        </div>
+      </div>
+
+      <button class="primary-btn wide" id="checkout-btn">Checkout</button>
+    </aside>
+
+    <section class="comparison-page hidden" id="comparison-page" aria-labelledby="comparison-title">
+      <header class="comparison-page-header">
+        <button class="secondary-btn" id="close-comparison-btn" type="button">← Back to shop</button>
+        <span class="estimate-note">Saved SmartBasket prices · other retailer prices unavailable</span>
+      </header>
+      <div class="comparison-page-content">
+        <p class="section-label">Marketplace comparison</p>
+        <h1 id="comparison-title">Compare store prices</h1>
+        <p class="muted-copy">Saved SmartBasket prices are shown. Other retailer prices are unavailable because their feeds are not connected.</p>
+        <div class="comparison-table-wrap" id="comparison-table-wrap"></div>
+      </div>
+    </section>
+    </div>
+
+    <div class="modal" id="login-modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="auth-title">Login</h3>
+          <button class="close-btn" data-close="login-modal">×</button>
+        </div>
+
+        <div class="role-grid" id="role-grid">
+          <button type="button" class="role-card active" data-role="user">🛒 Customer</button>
+          <button type="button" class="role-card" data-role="admin">📦 Admin</button>
+          <button type="button" class="role-card" data-role="vendor">🏷️ Vendor</button>
+        </div>
+        <form id="login-form" class="form-grid">
+          <label id="register-name-field" hidden>
+            Name
+            <input id="register-name" type="text" autocomplete="name" placeholder="Your name" />
+          </label>
+          <label id="login-email-field">
+            <span id="login-email-label">Email</span>
+            <input id="login-email" type="email" autocomplete="email" placeholder="name@example.com" required />
+          </label>
+          <label id="login-password-field">
+            Password
+            <span class="password-input-wrap">
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password">Show</button>
+            </span>
+          </label>
+          <label id="register-confirm-field" hidden>
+            Confirm password
+            <span class="password-input-wrap">
+              <input id="register-confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter password" />
+              <button type="button" class="password-toggle" data-toggle-password="register-confirm-password" aria-label="Show password">Show</button>
+            </span>
+          </label>
+
+          <div id="face-auth-controls">
+            <div class="face-auth-row">
+              <p class="face-help">Face login check</p>
+              <button type="button" class="secondary-btn" id="start-face-auth">Start face auth</button>
+            </div>
+            <p id="face-status" class="face-status" aria-live="polite">Camera is off.</p>
+            <p class="face-help">Camera use requires HTTPS and browser permission. Face detection runs on this device.</p>
+            <video id="face-video" autoplay playsinline muted></video>
+            <canvas id="face-canvas" width="320" height="240"></canvas>
+            <div class="face-buttons">
+              <button type="button" class="primary-btn" id="capture-face-btn" disabled>Capture</button>
+              <button type="button" class="secondary-btn" id="verify-face-btn" disabled>Verify</button>
+            </div>
+          </div>
+          <button type="submit" class="primary-btn wide" id="auth-submit">Create account</button>
+          <button type="button" class="clear-link" id="forgot-password-btn">Forgot password?</button>
+          <button type="button" class="clear-link auth-mode-toggle" id="auth-mode-toggle">Already have an account? Log in</button>
+          <button type="button" class="secondary-btn wide" data-install-app>Get the mobile app</button>
+          <p id="auth-feedback" class="auth-feedback hidden" role="status" aria-live="polite"></p>
+        </form>
+        <form id="password-reset-panel" class="form-grid hidden">
+          <div class="reset-heading">
+            <p class="section-label">Account recovery</p>
+            <h4>Set a new password</h4>
+          </div>
+          <label>
+            User ID / Email
+            <input id="reset-email" type="text" autocomplete="username" placeholder="Enter your account ID" required />
+          </label>
+          <label>
+            New password
+            <span class="password-input-wrap">
+              <input id="reset-password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required />
+              <button type="button" class="password-toggle" data-toggle-password="reset-password" aria-label="Show password">Show</button>
+            </span>
+          </label>
+          <label>
+            Confirm new password
+            <span class="password-input-wrap">
+              <input id="reset-confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter new password" minlength="6" required />
+              <button type="button" class="password-toggle" data-toggle-password="reset-confirm-password" aria-label="Show password">Show</button>
+            </span>
+          </label>
+          <button type="submit" class="primary-btn wide">Update password</button>
+          <button type="button" class="clear-link" id="back-to-login-btn">Back to login</button>
+          <p id="reset-feedback" class="auth-feedback hidden" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="checkout-modal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Payment</h3>
+          <button class="close-btn" data-close="checkout-modal">×</button>
+        </div>
+
+        <form id="checkout-form" class="form-grid">
+          <label>
+            Full name
+            <input id="checkout-name" type="text" placeholder="Your name" required />
+          </label>
+          <label>
+            Delivery address
+            <textarea id="checkout-address" rows="3" placeholder="Street, area, city" required></textarea>
+          </label>
+          <label>
+            Payment method
+            <select id="payment-method">
+              <option value="UPI">UPI QR (Google Pay, PhonePe, Paytm, etc.)</option>
+              <option value="Cash on Delivery">Cash on Delivery</option>
+            </select>
+          </label>
+          <p id="payment-help" class="face-help">Scan the QR using any UPI app. Payment is checked manually by the store.</p>
+          <p id="upi-config-status" class="upi-config-status hidden" role="status"></p>
+          <button type="submit" class="primary-btn wide" id="place-order-btn">Generate UPI QR</button>
+        </form>
+        <div id="upi-qr-panel" class="upi-qr-panel hidden">
+          <p>Scan with any UPI app and pay the exact amount shown.</p>
+          <img id="upi-qr-image" class="upi-qr-image" alt="UPI payment QR code" />
+          <strong id="upi-qr-amount"></strong>
+          <p>UPI reference: <strong id="upi-qr-reference"></strong></p>
+          <p class="face-help">After paying, select “I have sent the payment”. The order will stay pending until the store verifies the transfer.</p>
+          <a id="upi-open-link" class="secondary-btn upi-open-link" href="#">Open a UPI app on this device</a>
+          <button type="button" class="primary-btn wide" id="upi-payment-sent-btn">I have sent the payment</button>
+          <button type="button" class="clear-link" id="upi-cancel-btn">Back to checkout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="install-app-modal" role="dialog" aria-modal="true" aria-labelledby="install-app-title">
+      <div class="modal-card install-app-card">
+        <div class="modal-head">
+          <h3 id="install-app-title">Get the SmartBasket app</h3>
+          <button class="close-btn" type="button" data-close="install-app-modal" aria-label="Close">×</button>
+        </div>
+        <p class="muted-copy">Install SmartBasket on your home screen for an app-style experience. The installed app includes the same products, size and price choices, cart, account, UPI/Cash on Delivery checkout, and order tracking as this website.</p>
+        <div id="install-app-help" class="install-app-help" aria-live="polite"></div>
+        <p class="face-help">Your account stays with the website. Shopping, login, checkout, and live order updates still need an internet connection.</p>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="viewer-modal">
+      <div class="modal-card viewer-card">
+        <div class="modal-head">
+          <h3 id="viewer-title">Product details</h3>
+          <button class="close-btn" data-close="viewer-modal">×</button>
+        </div>
+        <div class="product-detail-layout">
+          <div class="viewer-wrap">
+            <img id="viewer-image" src="" alt="Product photo" />
+            <div class="viewer-actions">
+              <button class="secondary-btn" id="rotate-left-btn">Rotate view left</button>
+              <button class="secondary-btn" id="rotate-right-btn">Rotate view right</button>
+            </div>
+            <p class="face-help">Drag the photo left or right, or use the buttons, for a 360°-style preview. A single photo cannot show unseen sides of the real product.</p>
+          </div>
+          <div class="product-specs" id="product-specs"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="order-complete-modal">
+      <div class="modal-card order-complete-card">
+        <div class="success-mark" aria-hidden="true">✓</div>
+        <h2 id="order-complete-title">Order placed</h2>
+        <p id="order-complete-message"></p>
+        <div class="order-complete-actions">
+          <button class="primary-btn hidden" id="view-picking-btn" type="button">View items to be picked</button>
+          <button class="secondary-btn hidden" id="check-payment-status-btn" type="button">Check payment status</button>
+          <button class="secondary-btn hidden" id="continue-shopping-btn" data-close="order-complete-modal" type="button">Continue shopping</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="items-picking-modal" role="dialog" aria-modal="true" aria-labelledby="items-picking-title">
+      <div class="modal-card items-picking-card">
+        <div class="success-mark" aria-hidden="true">🧺</div>
+        <p class="section-label">Order #<span id="items-picking-order-id"></span></p>
+        <h2 id="items-picking-title">Items to be picked</h2>
+        <p class="muted-copy">Your order is confirmed. These are the items the store will prepare for you.</p>
+        <ul class="items-picking-list" id="items-picking-list"></ul>
+        <button class="primary-btn wide" data-close="items-picking-modal" type="button">Continue shopping</button>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="tracking-modal">
+      <div class="modal-card tracking-card">
+        <div class="modal-head">
+          <h3>Order tracking</h3>
+          <button class="close-btn" data-close="tracking-modal" type="button">×</button>
+        </div>
+        <div id="tracking-content"></div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="expiry-alert-modal" role="dialog" aria-modal="true" aria-labelledby="expiry-alert-title">
+      <div class="modal-card expiry-alert-card">
+        <div class="modal-head">
+          <div>
+            <p class="section-label">Freshness alert</p>
+            <h3 id="expiry-alert-title">Products expiring soon</h3>
+          </div>
+          <button class="close-btn" data-close="expiry-alert-modal" type="button" aria-label="Close expiry alert">×</button>
+        </div>
+        <p class="muted-copy">These in-stock products are nearing their expiry date. Check the date before adding them to your basket.</p>
+        <div id="expiry-alert-list" class="expiry-alert-list"></div>
+        <button class="primary-btn wide" data-close="expiry-alert-modal" type="button">Got it</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="product-options.js"></script>
+    <script src="recipe-catalog.js?v=20261112-1710"></script>
+    <script src="/vendor/mediapipe/face_detection.js"></script>
+    <script src="app.js?v=20261125-1159"></script>
+  </body>
+</html>

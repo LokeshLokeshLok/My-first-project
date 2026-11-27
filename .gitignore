@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+!.env.example
+grocery.db
+grocery.db-shm
+grocery.db-wal

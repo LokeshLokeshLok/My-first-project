@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Basket Grocery</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <div class="brand-icon">🛒</div>
+          <div>
+            <p class="eyebrow">Smart Grocery</p>
+            <h1>Smart Basket</h1>
+          </div>
+        </div>
+
+        <nav class="nav-buttons">
+          <button class="nav-btn active" data-target="home">Home</button>
+          <button class="nav-btn" data-target="smart">AI Smart List</button>
+          <button class="nav-btn" data-target="budget">Budget Planner</button>
+          <button class="nav-btn" data-target="history">History</button>
+          <button class="nav-btn" data-target="admin">Admin</button>
+        </nav>
+
+        <div class="top-actions">
+          <button class="primary-btn" id="open-login">Login</button>
+          <button class="cart-button" id="open-cart">Cart <span id="cart-count">0</span></button>
+        </div>
+      </header>
+
+      <main class="main-area">
+        <section class="hero-panel section-panel" id="home">
+          <div class="hero-copy">
+            <p class="tag">Fresh • Fast • Smart</p>
+            <h2>Groceries delivered in minutes, not hours.</h2>
+            <p>
+              Live shopping assistant, smart budgets, expiry alerts, inventory tracking, AI-powered grocery suggestions,
+              and secure multi-role access for customers, vendors, and admins.
+            </p>
+            <div class="hero-actions">
+              <button class="primary-btn large" id="shop-now">Shop Now</button>
+              <button class="secondary-btn large" id="face-demo">Face Login</button>
+            </div>
+            <div class="metrics-row">
+              <div>
+                <strong>5 min</strong>
+                <span>avg. delivery</span>
+              </div>
+              <div>
+                <strong>24/7</strong>
+                <span>live support</span>
+              </div>
+              <div>
+                <strong>1,250+</strong>
+                <span>smart items</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-card">
+            <div class="mini-badge">Today’s fresh pick</div>
+            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80" alt="Fresh vegetables" />
+            <div class="deal-info">
+              <div>
+                <span>Farm Box</span>
+                <strong>₹899</strong>
+              </div>
+              <button class="primary-btn" data-add="1">Add to cart</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="feature-strip">
+          <div class="feature-item"><span>⚡</span><p>Unlimited cart</p></div>
+          <div class="feature-item"><span>🔐</span><p>Multi-role login</p></div>
+          <div class="feature-item"><span>🧭</span><p>360° product view</p></div>
+          <div class="feature-item"><span>📦</span><p>Expiry alerts</p></div>
+        </section>
+
+        <section class="search-toolbar section-panel">
+          <div class="search-box">
+            <span>🔎</span>
+            <input id="product-search" type="text" placeholder="Search grocery items, breakfast, protein, fruits..." />
+          </div>
+          <div class="chip-group" id="category-chips"></div>
+        </section>
+
+        <section class="catalog-section section-panel">
+          <div class="section-topbar">
+            <div>
+              <p class="eyebrow">Popular picks</p>
+              <h3>Fresh groceries</h3>
+            </div>
+            <button class="secondary-btn" id="clear-compare">Clear comparison</button>
+          </div>
+          <div class="products-grid" id="products-grid"></div>
+        </section>
+
+        <section class="insight-grid">
+          <div class="section-panel" id="smart">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">AI shopping</p>
+                <h3>Smart grocery list</h3>
+              </div>
+            </div>
+            <div class="smart-list">
+              <input id="smart-input" type="text" placeholder="Try: breakfast items, family dinner, low protein..." />
+              <button class="primary-btn" id="smart-suggest-btn">Generate list</button>
+            </div>
+            <div id="smart-suggestions" class="item-list"></div>
+          </div>
+
+          <div class="section-panel" id="budget">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Budget mode</p>
+                <h3>Smart budget planner</h3>
+              </div>
+            </div>
+            <div class="smart-list">
+              <input id="budget-input" type="number" min="100" step="50" value="1000" />
+              <button class="secondary-btn" id="budget-btn">Build basket</button>
+            </div>
+            <div id="budget-results" class="item-list compact"></div>
+          </div>
+        </section>
+
+        <section class="analytics-grid">
+          <div class="section-panel" id="history">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Orders</p>
+                <h3>Order history</h3>
+              </div>
+            </div>
+            <div id="order-history" class="history-list"></div>
+          </div>
+
+          <div class="section-panel">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Live status</p>
+                <h3>Delivery tracking</h3>
+              </div>
+            </div>
+            <div id="tracking-feed" class="tracking-feed"></div>
+          </div>
+        </section>
+
+        <section class="compare-panel section-panel" id="compare-panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Compare</p>
+              <h3>Price & quality comparison</h3>
+            </div>
+          </div>
+          <div id="compare-table" class="compare-table"></div>
+        </section>
+
+        <section class="dashboard-grid">
+          <div class="section-panel" id="admin">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Administration</p>
+                <h3>Store dashboard</h3>
+              </div>
+            </div>
+            <div id="admin-summary" class="stats-grid"></div>
+            <div id="admin-table" class="admin-table"></div>
+          </div>
+
+          <div class="section-panel">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Family cart</p>
+                <h3>Shared basket</h3>
+              </div>
+            </div>
+            <div id="family-cart" class="family-cart"></div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="cart-panel" id="cart-panel">
+        <div class="panel-header">
+          <h3>Your cart</h3>
+          <button class="panel-close" id="close-cart">×</button>
+        </div>
+        <div id="cart-items" class="cart-items"></div>
+        <div class="cart-summary">
+          <div><span>Items</span><strong id="cart-item-count">0</strong></div>
+          <div><span>Total</span><strong id="cart-total">₹0</strong></div>
+        </div>
+        <button class="primary-btn wide" id="checkout-btn">Checkout</button>
+      </aside>
+    </div>
+
+    <div class="modal hidden" id="login-modal">
+      <div class="modal-card compact">
+        <div class="modal-head">
+          <h3>Choose login role</h3>
+          <button class="panel-close" data-close="login-modal">×</button>
+        </div>
+
+        <div class="role-cards">
+          <button class="role-card" data-role="admin"><span>🧑‍💼</span><strong>Admin</strong></button>
+          <button class="role-card" data-role="vendor"><span>🏪</span><strong>Vendor</strong></button>
+          <button class="role-card" data-role="user"><span>🧑‍🦰</span><strong>User</strong></button>
+        </div>
+
+        <form id="login-form" class="login-form">
+          <label>
+            Email
+            <input id="login-email" type="email" placeholder="name@example.com" required />
+          </label>
+          <label>
+            Password
+            <input id="login-password" type="password" placeholder="••••••••" required />
+          </label>
+
+          <div class="auth-toggle">
+            <button type="button" class="secondary-btn" id="start-face-auth">Start Face Scan</button>
+          </div>
+
+          <video id="face-video" autoplay playsinline muted></video>
+          <canvas id="face-canvas" width="320" height="240"></canvas>
+          <div class="face-actions">
+            <button type="button" class="primary-btn" id="capture-face">Capture</button>
+            <button type="button" class="secondary-btn" id="verify-face">Verify</button>
+          </div>
+
+          <button type="submit" class="primary-btn wide">Login</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="checkout-modal">
+      <div class="modal-card compact">
+        <div class="modal-head">
+          <h3>Secure checkout</h3>
+          <button class="panel-close" data-close="checkout-modal">×</button>
+        </div>
+        <div class="payment-methods">
+          <button class="method-btn active" data-method="Card">Card</button>
+          <button class="method-btn" data-method="UPI">UPI</button>
+          <button class="method-btn" data-method="Wallet">Wallet</button>
+          <button class="method-btn" data-method="COD">Cash on Delivery</button>
+        </div>
+        <div class="payment-fields">
+          <label>Cardholder name<input id="payer-name" placeholder="Name on card" /></label>
+          <label>Card number<input id="card-number" placeholder="4242 4242 4242 4242" /></label>
+          <div class="split-inputs">
+            <label>Expiry<input id="card-expiry" placeholder="MM/YY" /></label>
+            <label>CVV<input id="card-cvv" placeholder="123" /></label>
+          </div>
+        </div>
+        <button class="primary-btn wide" id="confirm-payment">Pay now</button>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="viewer-modal">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h3>360° Product View</h3>
+          <button class="panel-close" data-close="viewer-modal">×</button>
+        </div>
+        <div class="viewer-wrap">
+          <div class="viewer-stage"><img id="viewer-image" src="" alt="360 product view" /></div>
+          <div class="viewer-controls">
+            <button class="secondary-btn" id="rotate-left">Rotate left</button>
+            <button class="secondary-btn" id="rotate-right">Rotate right</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="script.js"></script>
+  </body>
+</html>

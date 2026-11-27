@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title desc">
+  <title id="title">SmartBasket grocery shopping logo</title>
+  <desc id="desc">An animated grocery basket with fresh produce and a shopper.</desc>
+  <defs>
+    <linearGradient id="basket" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#ffcf4a"/>
+      <stop offset="1" stop-color="#ee813d"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" x2="1">
+      <stop offset="0" stop-color="#1fa66c"/>
+      <stop offset="1" stop-color="#0c754e"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <ellipse cx="122" cy="158" rx="77" ry="10" fill="#0e6f4a" opacity=".16"/>
+    <g>
+      <path d="M43 69h72l-8 72H55z" fill="url(#basket)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M57 69c2-33 42-38 49 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <path d="M48 91h62M51 112h57" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>
+      <circle cx="61" cy="146" r="8" fill="#1b2a3b"/>
+      <circle cx="98" cy="146" r="8" fill="#1b2a3b"/>
+    </g>
+    <g>
+      <path d="M61 69c-7-17 1-28 15-31 15-3 25 7 28 24" fill="#e84d36"/>
+      <circle cx="77" cy="33" r="14" fill="#f2a36f"/>
+      <path d="M64 30c2-16 29-19 34 1-8-4-18-5-34-1" fill="#4b2f2a"/>
+      <path d="M78 48l-8 20h28l-8-20z" fill="#2874f0"/>
+      <path d="M70 68l-17 25M93 68l15 22" fill="none" stroke="#2874f0" stroke-width="8" stroke-linecap="round"/>
+      <path d="M52 93l-11 20M108 90l15 16" fill="none" stroke="#f2a36f" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g>
+      <path d="M132 68c-8-18 2-27 17-28 14-1 23 10 21 26" fill="#65b84f" stroke="#fff" stroke-width="3"/>
+      <path d="M150 66c-5-20 8-29 21-27 12 3 14 17 6 29" fill="#ef5542" stroke="#fff" stroke-width="3"/>
+      <path d="M172 68c-1-18 12-24 23-19 9 5 7 18-3 24" fill="#ffca3a" stroke="#fff" stroke-width="3"/>
+      <path d="M145 48c4-18 17-22 26-11" fill="none" stroke="#1c8b54" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g opacity=".9">
+      <circle cx="194" cy="126" r="20" fill="#2874f0"/>
+      <path d="M183 126h22M194 115v22" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+  <animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur="2.8s" repeatCount="indefinite"/>
+</svg>

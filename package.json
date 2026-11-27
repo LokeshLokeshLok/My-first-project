@@ -1,0 +1,19 @@
+{
+  "name": "smart-basket-grocery",
+  "version": "1.0.0",
+  "description": "Smart Grocery Delivery Platform with AI recommendations, login roles, cart, payments and order tracking",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.19.2",
+    "@mediapipe/face_detection": "0.4.1646425229",
+    "nodemailer": "^6.10.1",
+    "qrcode": "^1.5.4",
+    "sqlite3": "^5.1.7"
+  }
+}
