@@ -1707,8 +1707,7 @@ async function startServer() {
     console.warn('UPI QR checkout is disabled until a valid merchant UPI_VPA is set in .env.');
   }
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(Smart Basket API running on port ${PORT});
-});
+  console.log(Smart Basket API running on port ${PORT});
 }
 
 startServer().catch((error) => {
