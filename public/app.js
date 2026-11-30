@@ -2628,7 +2628,7 @@ async function updateManagedProduct(productId) {
 
 async function init() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/service-worker.js?v=20261125-1159')
+    navigator.serviceWorker.register('/service-worker.js?v=20261130-1')
       .catch((error) => console.error('Offline app support could not be enabled:', error));
   }
   document.getElementById('app-shell').classList.add('hidden');

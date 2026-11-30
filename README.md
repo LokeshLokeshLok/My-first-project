@@ -68,6 +68,14 @@ Customers can register from the login screen. Admin and vendor accounts cannot b
 
 These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock and verify UPI receipts; vendors can update product prices. Accounts are provisioned automatically when the server starts.
 
+### Deploying on Render
+
+For a Render Web Service, use `npm install` as the build command and `npm start` as the start command. In **Dashboard → your service → Environment**, set `NODE_ENV` to `production`, and set private `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `VENDOR_EMAIL`, and `VENDOR_PASSWORD` values (each privileged password must be at least 12 characters). Optional `ADMIN_NAME` and `VENDOR_NAME` values set the display names. Save the changes and redeploy. Production intentionally disables the local demo accounts; local demo credentials will not work on Render. Admin/vendor login accepts the configured email or the existing numeric account ID; email is recommended if the database is recreated. Never put real passwords in this repository or share them in chat.
+
+Render's local service filesystem is not persistent across all service restarts/deploys. To retain products, accounts, orders, and prices, attach a persistent disk to the service (available on supported paid plans), mount it at `/var/data`, and set `DATABASE_PATH` to `/var/data/grocery.db`. Keep the service to one instance when using SQLite. Without persistent storage, the database may be recreated and old accounts/data will not be available; setting the privileged account environment variables lets the server recreate those role accounts at startup.
+
+After redeploying, open the site in a fresh tab or refresh it once so the updated service worker clears cached frontend files. The comparison view uses saved SmartBasket prices; prices shown for other retailers are estimates, not live quotes.
+
 ```powershell
 Copy-Item .env.example .env
 notepad .env

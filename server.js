@@ -12,7 +12,7 @@ const { getProductOptions } = require('./public/product-options');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const db = new sqlite3.Database('./grocery.db');
+const db = new sqlite3.Database(process.env.DATABASE_PATH || path.join(__dirname, 'grocery.db'));
 const scrypt = promisify(crypto.scrypt);
 const demoAccountsEnabled = process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_ACCOUNTS !== 'false';
 const otpChallenges = new Map();
@@ -764,22 +764,21 @@ app.post('/api/auth/login', async (req, res) => {
       const configuredAccount = await get('SELECT id FROM users WHERE role = ? LIMIT 1', [role]);
       if (!configuredAccount) {
         const prefix = role.toUpperCase();
-        if (!demoAccountsEnabled) {
-          return res.status(503).json({
-            success: false,
-            message: `${role === 'admin' ? 'Admin' : 'Vendor'} login is not configured. Set ${prefix}_EMAIL and ${prefix}_PASSWORD in the local .env file, then restart the app.`
-          });
-        }
         return res.status(503).json({
           success: false,
-          message: `${role === 'admin' ? 'Admin' : 'Vendor'} login is not configured. Set ${prefix}_EMAIL and ${prefix}_PASSWORD in the local .env file, then restart the app.`
+          message: `${role === 'admin' ? 'Admin' : 'Vendor'} login is not configured. Set ${prefix}_EMAIL and ${prefix}_PASSWORD in the ${process.env.NODE_ENV === 'production' ? 'Render Environment dashboard, then redeploy' : 'local .env file, then restart the app'}.`
         });
       }
     }
 
+    const loginIdentifier = email.trim();
     const user = await get(
-      'SELECT * FROM users WHERE email = ? AND role = ?',
-      [email.trim().toLowerCase(), role]
+      role === 'admin' || role === 'vendor'
+        ? 'SELECT * FROM users WHERE role = ? AND (email = ? OR CAST(id AS TEXT) = ?) LIMIT 1'
+        : 'SELECT * FROM users WHERE email = ? AND role = ?',
+      role === 'admin' || role === 'vendor'
+        ? [role, loginIdentifier.toLowerCase(), loginIdentifier]
+        : [loginIdentifier.toLowerCase(), role]
     );
     if (!user || !(await verifyPassword(password, user.password))) {
       return res.status(401).json({ success: false, message: 'Invalid account type, email, or password.' });
