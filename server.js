@@ -442,6 +442,16 @@ async function initDatabase() {
       rating REAL
     )
   `);
+  const productColumns = await all('PRAGMA table_info(products)');
+  if (!productColumns.some((column) => column.name === 'stock_unit')) {
+    await run('ALTER TABLE products ADD COLUMN stock_unit TEXT');
+  }
+  if (!productColumns.some((column) => column.name === 'barcode')) {
+    await run('ALTER TABLE products ADD COLUMN barcode TEXT');
+  }
+  await run(
+    "CREATE UNIQUE INDEX IF NOT EXISTS products_barcode_unique ON products(barcode) WHERE barcode IS NOT NULL AND trim(barcode) <> ''"
+  );
   await run(`
     CREATE TABLE IF NOT EXISTS app_metadata (
       key TEXT PRIMARY KEY,
@@ -980,6 +990,22 @@ app.get('/api/products', async (req, res) => {
   res.json(products);
 });
 
+app.get('/api/products/barcode/:barcode', async (req, res) => {
+  const barcode = String(req.params.barcode || '').trim();
+  if (!barcode || barcode.length > 128) {
+    return res.status(400).json({ message: 'Enter a valid product barcode.' });
+  }
+  const product = await get(
+    `SELECT * FROM products
+     WHERE barcode = ?
+       AND name IS NOT NULL AND trim(name) <> ''
+       AND (expiry_date IS NULL OR date(expiry_date) >= date('now'))`,
+    [barcode]
+  );
+  if (!product) return res.status(404).json({ message: 'No product is linked to this barcode yet.' });
+  res.json(product);
+});
+
 app.get('/api/products/:id', async (req, res) => {
   const product = await get(
     `SELECT * FROM products
@@ -994,7 +1020,7 @@ app.get('/api/products/:id', async (req, res) => {
 
 app.get('/api/admin/products', authenticate, requireRole('admin'), async (req, res) => {
   const products = await all(
-    `SELECT id, name, category, stock, unit FROM products
+    `SELECT id, name, category, price, stock, unit, stock_unit AS stockUnit, barcode FROM products
      WHERE name IS NOT NULL AND trim(name) <> ''
      ORDER BY name COLLATE NOCASE`
   );
@@ -1004,16 +1030,49 @@ app.get('/api/admin/products', authenticate, requireRole('admin'), async (req, r
 app.patch('/api/admin/products/:id/stock', authenticate, requireRole('admin'), async (req, res) => {
   const productId = Number(req.params.id);
   const stock = Number(req.body?.stock);
-  if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(stock) || stock < 0 || stock > 1000000) {
-    return res.status(400).json({ success: false, message: 'Enter a valid non-negative whole-number stock quantity.' });
+  const hasPrice = Object.prototype.hasOwnProperty.call(req.body || {}, 'price');
+  const hasStockUnit = Object.prototype.hasOwnProperty.call(req.body || {}, 'stockUnit');
+  const hasBarcode = Object.prototype.hasOwnProperty.call(req.body || {}, 'barcode');
+  const price = hasPrice ? Number(req.body.price) : null;
+  const barcode = hasBarcode && typeof req.body.barcode === 'string'
+    ? req.body.barcode.trim()
+    : null;
+  if (!Number.isSafeInteger(productId) || productId <= 0 ||
+      !Number.isFinite(stock) || stock < 0 || stock > 1000000 ||
+      (hasPrice && (!Number.isFinite(price) || price <= 0 || price > 1000000)) ||
+      (hasStockUnit && !['g', 'kg'].includes(req.body.stockUnit)) ||
+      (hasBarcode && (barcode === null || barcode.length > 128))) {
+    return res.status(400).json({ success: false, message: 'Enter a valid stock quantity, stock unit, price, and barcode.' });
   }
   try {
-    const result = await run('UPDATE products SET stock = ? WHERE id = ?', [stock, productId]);
+    const updates = ['stock = ?'];
+    const values = [Math.round(stock * 1000) / 1000];
+    if (hasStockUnit) {
+      updates.push('stock_unit = ?');
+      values.push(req.body.stockUnit);
+    }
+    if (hasPrice) {
+      updates.push('price = ?');
+      values.push(Math.round(price * 100) / 100);
+    }
+    if (hasBarcode) {
+      updates.push('barcode = ?');
+      values.push(barcode || null);
+    }
+    values.push(productId);
+    const result = await run(`UPDATE products SET ${updates.join(', ')} WHERE id = ?`, values);
     if (!result.changes) return res.status(404).json({ success: false, message: 'Product not found.' });
-    res.json({ success: true, productId, stock });
+    const product = await get(
+      'SELECT id, name, price, stock, unit, stock_unit AS stockUnit, barcode FROM products WHERE id = ?',
+      [productId]
+    );
+    res.json({ success: true, product });
   } catch (error) {
+    if (error.code === 'SQLITE_CONSTRAINT') {
+      return res.status(409).json({ success: false, message: 'That barcode is already assigned to another product.' });
+    }
     console.error('Stock update failed:', error);
-    res.status(500).json({ success: false, message: 'Stock could not be updated.' });
+    res.status(500).json({ success: false, message: 'Product stock and details could not be updated.' });
   }
 });
 

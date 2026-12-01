@@ -30,6 +30,10 @@ let faceDetector = null;
 let faceDetectorReady = null;
 let faceDetectionResult = [];
 let faceAuthStarting = false;
+let barcodeStream = null;
+let barcodeDetector = null;
+let barcodeScanTimer = null;
+let scannedProductId = null;
 let pendingInstallPrompt = null;
 const featuredRecipeSeeds = [
   {
@@ -177,6 +181,13 @@ const els = {
 
 function money(value) {
   return `₹${Number(value || 0).toLocaleString('en-IN')}`;
+}
+
+function formatStock(product) {
+  const quantity = Number(product.stock || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+  return product.stock_unit || product.stockUnit
+    ? `${quantity} ${product.stock_unit || product.stockUnit}`
+    : quantity;
 }
 
 function escapeHTML(value) {
@@ -606,6 +617,7 @@ function parseProducts(products) {
       image: getRealProductImage({ ...product, categoryLabel }),
       rating: Number(product.rating || 4.5),
       expiryDate: product.expiry_date || '',
+      stockUnit: product.stock_unit || product.stockUnit || '',
       categoryLabel
     };
   });
@@ -772,7 +784,7 @@ function renderProducts() {
         ${expiryBadgeMarkup(product.id)}
         <span class="star">★</span>
         <span>${product.rating.toFixed(1)}</span>
-        <span>(${product.stock} left)</span>
+        <span>(${escapeHTML(formatStock(product))} left)</span>
       </div>
       <div class="variant-picker" role="group" aria-label="Choose size for ${escapeHTML(product.name)}">
         ${getProductOptions(product).options.map((option) => `
@@ -992,6 +1004,143 @@ function addToCart(productId, variantKey, quantity = 1) {
   const expiryDate = formatExpiryDate(product.expiryDate);
   const expiryStatus = getExpiryStatus(product.expiryDate);
   showToast(`${quantity} × ${product.name} · ${option.label} added · best before ${expiryDate} (${expiryStatus.label.toLowerCase()})`);
+}
+
+function stopBarcodeCamera() {
+  if (barcodeScanTimer) clearTimeout(barcodeScanTimer);
+  barcodeScanTimer = null;
+  if (barcodeStream) barcodeStream.getTracks().forEach((track) => track.stop());
+  barcodeStream = null;
+  barcodeDetector = null;
+  const video = document.getElementById('barcode-video');
+  video.srcObject = null;
+  video.hidden = true;
+}
+
+async function scanBarcodeFrame() {
+  if (!barcodeStream || !barcodeDetector) return;
+  const video = document.getElementById('barcode-video');
+  try {
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      const codes = await barcodeDetector.detect(video);
+      if (codes.length) {
+        stopBarcodeCamera();
+        await lookupScannedBarcode(codes[0].rawValue);
+        return;
+      }
+    }
+  } catch (error) {
+    console.error('Barcode detection failed:', error);
+    stopBarcodeCamera();
+    document.getElementById('barcode-scan-status').textContent = 'Camera scanning stopped. Enter the barcode below or try the camera again.';
+    return;
+  }
+  barcodeScanTimer = setTimeout(scanBarcodeFrame, 250);
+}
+
+async function startBarcodeCamera() {
+  const status = document.getElementById('barcode-scan-status');
+  if (barcodeStream) return;
+  if (!('BarcodeDetector' in window)) {
+    status.textContent = 'Camera barcode scanning is not supported in this browser. Use a connected barcode reader or type the barcode below.';
+    document.getElementById('barcode-input').focus();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    status.textContent = 'Camera access is unavailable. Use a connected barcode reader or type the barcode below.';
+    return;
+  }
+  try {
+    const supportedFormats = await window.BarcodeDetector.getSupportedFormats();
+    const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
+      .filter((format) => supportedFormats.includes(format));
+    if (!formats.length) {
+      status.textContent = 'This camera does not support product barcode formats. Use a connected barcode reader or type the barcode below.';
+      return;
+    }
+    barcodeDetector = new window.BarcodeDetector({ formats });
+    barcodeStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    const video = document.getElementById('barcode-video');
+    video.srcObject = barcodeStream;
+    video.hidden = false;
+    await video.play();
+    status.textContent = 'Point the camera at a product barcode.';
+    scanBarcodeFrame();
+  } catch (error) {
+    console.error('Product barcode camera could not start:', error);
+    stopBarcodeCamera();
+    status.textContent = error.name === 'NotAllowedError'
+      ? 'Camera permission is blocked. Allow camera access, or enter the barcode below.'
+      : 'Camera scanning could not start. Enter the barcode below or use a connected reader.';
+  }
+}
+
+function renderScannedProduct(product) {
+  const result = document.getElementById('barcode-product-result');
+  const option = getCurrentProductOption(product);
+  const price = getVariantPrice(product, option);
+  result.innerHTML = `
+    <article class="scanned-product-card">
+      <strong>${escapeHTML(product.name)}</strong>
+      <span>${escapeHTML(product.categoryLabel)} · ${escapeHTML(option.label)}</span>
+      <strong class="scanned-product-price">${price === null ? 'Price unavailable' : money(price)}</strong>
+      <span>${price === null ? 'Saved price unavailable' : 'Current saved price'} · Stock ${escapeHTML(formatStock(product))}</span>
+      <div class="variant-picker" role="group" aria-label="Choose scanned product size">
+        ${getProductOptions(product).options.map((item) => `
+          <button class="variant-option ${option.key === item.key ? 'active' : ''}" type="button" data-scanned-variant="${escapeHTML(item.key)}" aria-pressed="${option.key === item.key}">${escapeHTML(item.label)}</button>
+        `).join('')}
+      </div>
+      <button class="primary-btn wide" type="button" data-scanned-add="${product.id}" ${price === null ? 'disabled' : ''}>Add ${price === null ? '' : money(price)} to basket</button>
+    </article>
+  `;
+}
+
+async function lookupScannedBarcode(rawBarcode) {
+  stopBarcodeCamera();
+  const barcode = String(rawBarcode || '').trim();
+  const status = document.getElementById('barcode-scan-status');
+  const resultElement = document.getElementById('barcode-product-result');
+  if (!barcode) {
+    status.textContent = 'Scan or enter a product barcode first.';
+    return;
+  }
+  status.textContent = 'Looking up the saved product price…';
+  resultElement.innerHTML = '';
+  try {
+    const response = await apiFetch(`/api/products/barcode/${encodeURIComponent(barcode)}`);
+    const record = await response.json();
+    if (!response.ok) {
+      const message = response.status === 404
+        ? 'No product is linked to this barcode yet. Ask an admin to assign it in Admin tools.'
+        : record.message || 'This barcode could not be looked up.';
+      throw new Error(message);
+    }
+    const storedProduct = state.products.find((item) => Number(item.id) === Number(record.id));
+    if (!storedProduct) throw new Error('The scanned product is not available in the customer catalogue.');
+    const product = { ...storedProduct, ...parseProducts([record])[0] };
+    state.products = state.products.map((item) =>
+      Number(item.id) === Number(product.id) ? product : item
+    );
+    scannedProductId = Number(product.id);
+    state.selectedVariants[product.id] = getProductOptions(product).defaultKey;
+    renderScannedProduct(product);
+    status.textContent = 'Product found. The price below is the current saved store price.';
+  } catch (error) {
+    console.error('Scanned barcode lookup failed:', error);
+    status.textContent = error.message || 'Could not find this product. Ask an admin to assign its barcode.';
+  }
+}
+
+function openBarcodeScanner() {
+  scannedProductId = null;
+  document.getElementById('barcode-input').value = '';
+  document.getElementById('barcode-product-result').innerHTML = '';
+  document.getElementById('barcode-scan-status').textContent = 'Start the camera or scan/type a product barcode.';
+  openModal('barcode-scan-modal');
+  startBarcodeCamera();
 }
 
 function toggleFavorite(productId) {
@@ -1268,21 +1417,46 @@ async function loadManagementProducts() {
 
     document.getElementById('management-list').innerHTML = products.map((product) => {
       const admin = state.user.role === 'admin';
-      const value = admin ? (product.stock ?? 0) : (product.price ?? '');
-      const inputStep = admin ? '1' : '0.01';
       const vendorPriceStatus = hasSavedPrice(product)
         ? `Saved price: ${money(product.price)}`
         : 'No saved price yet';
+      if (admin) {
+        return `
+          <div class="management-row admin-management-row">
+            <div>
+              <strong>${escapeHTML(product.name)}</strong>
+              <p>${escapeHTML(product.category)} · Current stock: ${escapeHTML(formatStock(product))}</p>
+            </div>
+            <div class="admin-product-fields">
+              <label>Stock quantity
+                <input type="number" min="0" max="1000000" step="0.001" value="${Number(product.stock || 0)}" aria-label="Stock quantity for ${escapeHTML(product.name)}" data-manage-stock="${product.id}" />
+              </label>
+              <label>Stock unit
+                <select aria-label="Stock unit for ${escapeHTML(product.name)}" data-manage-stock-unit="${product.id}">
+                  <option value="kg" ${(product.stockUnit || product.stock_unit) !== 'g' ? 'selected' : ''}>kg</option>
+                  <option value="g" ${(product.stockUnit || product.stock_unit) === 'g' ? 'selected' : ''}>g</option>
+                </select>
+              </label>
+              <label>Selling price (₹)
+                <input type="number" min="0.01" max="1000000" step="0.01" value="${Number(product.price || 0)}" aria-label="Selling price for ${escapeHTML(product.name)}" data-manage-price="${product.id}" />
+              </label>
+              <label>Barcode
+                <input type="text" maxlength="128" value="${escapeHTML(product.barcode || '')}" aria-label="Barcode for ${escapeHTML(product.name)}" data-manage-barcode="${product.id}" />
+              </label>
+            </div>
+            <button class="secondary-btn" type="button" data-save-product="${product.id}">Save product</button>
+          </div>
+        `;
+      }
+      const value = product.price ?? '';
       return `
         <div class="management-row">
           <div>
             <strong>${escapeHTML(product.name)}</strong>
-            <p>${escapeHTML(product.category)} · ${admin
-              ? `${escapeHTML(product.unit || 'item')} · ${product.stock} in stock`
-              : `${product.stock} in stock · ${vendorPriceStatus}`}</p>
+            <p>${escapeHTML(product.category)} · ${product.stock} in stock · ${vendorPriceStatus}</p>
           </div>
-          <input type="number" min="${admin ? 0 : 0.01}" step="${inputStep}" value="${value}" aria-label="${admin ? 'Stock quantity' : 'Product price'} for ${escapeHTML(product.name)}" data-manage-value="${product.id}" />
-          <button class="secondary-btn" type="button" data-save-product="${product.id}">${admin ? 'Update stock' : 'Update price'}</button>
+          <input type="number" min="0.01" step="0.01" value="${value}" aria-label="Product price for ${escapeHTML(product.name)}" data-manage-value="${product.id}" />
+          <button class="secondary-btn" type="button" data-save-product="${product.id}">Update price</button>
         </div>
       `;
     }).join('');
@@ -1774,7 +1948,7 @@ function showRoleWorkspace(user) {
     document.getElementById('management-role-label').textContent = admin ? 'Admin tools' : 'Vendor tools';
     document.getElementById('management-title').textContent = admin ? 'Store operations and helpline' : 'Incoming goods and pricing';
     document.getElementById('management-description').textContent = admin
-      ? 'Update product stock, review customer issues, and manage payment verification.'
+      ? 'Update stock quantities and selling prices, assign product barcodes, review customer issues, and manage payment verification.'
       : 'Track deliveries and update product prices whenever needed.';
     document.getElementById('stats-grid').classList.toggle('hidden', !admin);
     document.getElementById('order-fulfillment-panel').classList.toggle('hidden', !admin);
@@ -2408,7 +2582,7 @@ function openViewer(productId) {
       ? money(getVariantPrice(product, selectedOption))
       : 'Unavailable'}</strong></div>
     <div class="spec-row"><span>Rating</span><strong>★ ${Number(product.rating).toFixed(1)}</strong></div>
-    <div class="spec-row"><span>Availability</span><strong>${product.stock} in stock</strong></div>
+    <div class="spec-row"><span>Availability</span><strong>${escapeHTML(formatStock(product))} in stock</strong></div>
     <div class="expiry-detail ${expiryStatus.className}">
       <div><span>Expiry date</span><strong>${escapeHTML(formatExpiryDate(product.expiryDate))}</strong></div>
       <span class="expiry-detail-status">${escapeHTML(expiryStatus.label)}</span>
@@ -2506,6 +2680,7 @@ function openModal(id) {
 function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
   if (id === 'tracking-modal') state.trackingOrderId = null;
+  if (id === 'barcode-scan-modal') stopBarcodeCamera();
   if (id === 'login-modal') {
     if (faceStream) faceStream.getTracks().forEach((track) => track.stop());
     faceStream = null;
@@ -2579,22 +2754,27 @@ async function logoutUser() {
 
 async function updateManagedProduct(productId) {
   if (!state.user || !['admin', 'vendor'].includes(state.user.role)) return;
-  const input = document.querySelector(`[data-manage-value="${CSS.escape(String(productId))}"]`);
-  if (!input) return;
-
   const admin = state.user.role === 'admin';
   const endpoint = admin
     ? `/api/admin/products/${encodeURIComponent(productId)}/stock`
     : `/api/vendor/products/${encodeURIComponent(productId)}/price`;
-  const key = admin ? 'stock' : 'price';
+  const input = document.querySelector(`[data-manage-value="${CSS.escape(String(productId))}"]`);
+  const stockInput = document.querySelector(`[data-manage-stock="${CSS.escape(String(productId))}"]`);
+  if ((!admin && !input) || (admin && !stockInput)) return;
+  const body = admin ? {
+    stock: Number(stockInput.value),
+    stockUnit: document.querySelector(`[data-manage-stock-unit="${CSS.escape(String(productId))}"]`).value,
+    price: Number(document.querySelector(`[data-manage-price="${CSS.escape(String(productId))}"]`).value),
+    barcode: document.querySelector(`[data-manage-barcode="${CSS.escape(String(productId))}"]`).value
+  } : { price: Number(input.value) };
   const response = await apiFetch(endpoint, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ [key]: Number(input.value) })
+    body: JSON.stringify(body)
   });
   const result = await response.json();
   if (!response.ok || !result.success) {
-    throw new Error(result.message || `Could not update product ${key}.`);
+    throw new Error(result.message || `Could not update product ${admin ? 'details' : 'price'}.`);
   }
   if (!admin && result.product) {
     const existingProduct = state.products.find((product) => Number(product.id) === Number(productId));
@@ -2621,14 +2801,14 @@ async function updateManagedProduct(productId) {
       renderMarketplaceComparison();
     }
   }
-  showToast(`${admin ? 'Stock' : 'Price'} updated.`);
+  showToast(admin ? 'Stock, price, and barcode updated.' : 'Price updated.');
   await fetchProducts();
   await loadManagementProducts();
 }
 
 async function init() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/service-worker.js?v=20261130-1')
+    navigator.serviceWorker.register('/service-worker.js?v=20261201-1')
       .catch((error) => console.error('Offline app support could not be enabled:', error));
   }
   document.getElementById('app-shell').classList.add('hidden');
@@ -2896,6 +3076,26 @@ async function init() {
   document.getElementById('upi-cancel-btn').addEventListener('click', () => {
     document.getElementById('upi-qr-panel').classList.add('hidden');
     document.getElementById('checkout-form').classList.remove('hidden');
+  });
+  document.getElementById('scan-product-btn').addEventListener('click', openBarcodeScanner);
+  document.getElementById('start-barcode-camera').addEventListener('click', startBarcodeCamera);
+  document.getElementById('barcode-lookup-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    lookupScannedBarcode(document.getElementById('barcode-input').value);
+  });
+  document.getElementById('barcode-product-result').addEventListener('click', (event) => {
+    const variantButton = event.target.closest('[data-scanned-variant]');
+    if (variantButton && scannedProductId) {
+      state.selectedVariants[scannedProductId] = variantButton.dataset.scannedVariant;
+      const product = state.products.find((item) => Number(item.id) === scannedProductId);
+      if (product) renderScannedProduct(product);
+      return;
+    }
+    const addButton = event.target.closest('[data-scanned-add]');
+    if (!addButton) return;
+    const productId = Number(addButton.dataset.scannedAdd);
+    addToCart(productId, state.selectedVariants[productId]);
+    closeModal('barcode-scan-modal');
   });
   document.getElementById('management-list').addEventListener('click', async (event) => {
     const button = event.target.closest('[data-save-product]');
