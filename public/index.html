@@ -229,17 +229,14 @@
               <p class="section-label">Top picks</p>
               <h2>Fresh deals for you</h2>
             </div>
-            <div class="catalog-tools">
-              <button class="secondary-btn" id="scan-product-btn" type="button">Scan product</button>
-              <div class="sort-box">
-                <label for="sort-select">Sort by</label>
-                <select id="sort-select">
-                  <option value="popular">Popularity</option>
-                  <option value="price-low">Price low-high</option>
-                  <option value="price-high">Price high-low</option>
-                  <option value="rating">Customer rating</option>
-                </select>
-              </div>
+            <div class="sort-box">
+              <label for="sort-select">Sort by</label>
+              <select id="sort-select">
+                <option value="popular">Popularity</option>
+                <option value="price-low">Price low-high</option>
+                <option value="price-high">Price high-low</option>
+                <option value="rating">Customer rating</option>
+              </select>
             </div>
           </div>
 
@@ -315,7 +312,7 @@
         <div class="stats-grid hidden" id="stats-grid"></div>
         <p id="management-description" class="muted-copy"></p>
         <label class="management-search hidden" id="management-search-wrap">
-          Find a product by name or barcode
+          Find a product by name or category
           <input id="management-product-search" type="search" placeholder="Search products..." autocomplete="off" />
         </label>
         <div id="management-list" class="management-list"></div>
@@ -640,27 +637,6 @@
       </div>
     </div>
 
-    <div class="modal hidden" id="barcode-scan-modal" role="dialog" aria-modal="true" aria-labelledby="barcode-scan-title">
-      <div class="modal-card barcode-scan-card">
-        <div class="modal-head">
-          <h3 id="barcode-scan-title">Scan a product</h3>
-          <button class="close-btn" data-close="barcode-scan-modal" type="button" aria-label="Close barcode scanner">×</button>
-        </div>
-        <p class="muted-copy">Scan a barcode to see the current saved price and add it to your basket. Camera scanning requires a supported browser and HTTPS (or localhost).</p>
-        <video id="barcode-video" class="barcode-video" autoplay muted playsinline hidden></video>
-        <button class="secondary-btn" id="start-barcode-camera" type="button">Start camera</button>
-        <p id="barcode-scan-status" class="barcode-scan-status" aria-live="polite">Start the camera or scan/type a product barcode.</p>
-        <form id="barcode-lookup-form" class="barcode-lookup-form">
-          <label for="barcode-input">Barcode</label>
-          <div class="barcode-input-row">
-            <input id="barcode-input" type="text" inputmode="numeric" autocomplete="off" maxlength="128" placeholder="Scan with a reader or type the barcode" required />
-            <button class="primary-btn" type="submit">Find price</button>
-          </div>
-        </form>
-        <div id="barcode-product-result" aria-live="polite"></div>
-      </div>
-    </div>
-
     <div class="modal hidden" id="expiry-alert-modal" role="dialog" aria-modal="true" aria-labelledby="expiry-alert-title">
       <div class="modal-card expiry-alert-card">
         <div class="modal-head">
@@ -681,6 +657,6 @@
     <script src="product-options.js"></script>
     <script src="recipe-catalog.js?v=20261112-1710"></script>
     <script src="/vendor/mediapipe/face_detection.js"></script>
-    <script src="app.js?v=20261201-2"></script>
+    <script src="app.js?v=20261201-4"></script>
   </body>
 </html>

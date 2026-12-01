@@ -16,8 +16,7 @@ A full-stack grocery shopping platform with a polished storefront, AI-powered su
 - Drag products onto the cart to add them, with an expiry-date notice
 - Purchased-item history with reminders when an item is due to expire in one or two days
 - Product prices and stock refresh across open storefronts every five seconds
-- Product barcode scanning with a camera or connected scanner; the saved product price is added to the basket total
-- Admin product management for saved selling prices, stock quantities in grams/kilograms, and barcode assignments
+- Admin product management for saved selling prices and stock quantities
 - Saved catalogue prices are shown until changed by an admin or vendor; they are not live market quotes
 - 360° product viewer
 - Installable mobile PWA with an offline app shell
@@ -68,7 +67,7 @@ Customers can register from the login screen. Admin and vendor accounts cannot b
 | Admin | `admin@smartbasket.demo` | `SmartBasketAdminDemo2026!` |
 | Vendor | `vendor@smartbasket.demo` | `SmartBasketVendorDemo2026!` |
 
-These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock and prices, assign product barcodes, and verify UPI receipts; vendors can update product prices. Accounts are provisioned automatically when the server starts.
+These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock and prices and verify UPI receipts; vendors can update product prices. Accounts are provisioned automatically when the server starts.
 
 ### Deploying on Render
 
@@ -84,11 +83,11 @@ notepad .env
 npm start
 ```
 
-The Admin and Vendor login buttons accept the displayed demo credentials when demo mode is enabled, or the exact email/password configured in `.env`. Public privileged account creation remains disabled. Admins can update product stock in grams or kilograms, set saved selling prices, assign unique product barcodes, and manage customer helpline tickets. Customers see the latest saved prices and stock on the storefront; open storefronts refresh every five seconds. Vendors can record expected deliveries, add received quantities to product stock, update selling prices, and use the cost-plus price estimator (unit cost plus target margin).
+The Admin and Vendor login buttons accept the displayed demo credentials when demo mode is enabled, or the exact email/password configured in `.env`. Public privileged account creation remains disabled. Admins can update product stock and selling prices and manage customer helpline tickets. Customers see the latest saved prices and stock on the storefront; open storefronts refresh every five seconds. Vendors can record expected deliveries, add received quantities to product stock, update selling prices, and use the cost-plus price estimator (unit cost plus target margin).
 
 Customers can submit a support request from the Customer helpline section after logging in and track its status and the admin's reply there. Customers also get a once-per-day login popup for in-stock products expiring within three days, with a shortcut to each product. The vendor price estimate is calculated only from the cost and margin entered; it is not a live market price.
 
-The storefront refreshes product data from the server every five seconds while open and immediately when the browser tab regains focus. It uses saved catalogue prices until an admin or vendor changes them; there is no daily price-expiry requirement. These prices are not verified live market quotes. The cost-plus estimator is only a suggested value. To use the barcode scanner, first assign each product's barcode in Admin tools; camera scanning requires a supported browser and HTTPS (or localhost), while a connected barcode reader can type into the barcode field. Customer order history lists the products bought and their recorded expiry dates; it highlights purchased items that expire in one or two days.
+The storefront refreshes product data from the server every five seconds while open and immediately when the browser tab regains focus. It uses saved catalogue prices until an admin or vendor changes them; there is no daily price-expiry requirement. These prices are not verified live market quotes. The cost-plus estimator is only a suggested value. Customer order history lists the products bought and their recorded expiry dates; it highlights purchased items that expire in one or two days.
 
 ### Email OTP login
 
