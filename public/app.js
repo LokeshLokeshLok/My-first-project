@@ -1422,29 +1422,31 @@ async function loadManagementProducts() {
         : 'No saved price yet';
       if (admin) {
         return `
-          <div class="management-row admin-management-row">
+          <div class="management-row admin-management-row" data-management-search="${escapeHTML(`${product.name} ${product.category} ${product.barcode || ''}`.toLowerCase())}">
             <div>
               <strong>${escapeHTML(product.name)}</strong>
-              <p>${escapeHTML(product.category)} · Current stock: ${escapeHTML(formatStock(product))}</p>
+              <p>${escapeHTML(product.category)} · ${escapeHTML(formatStock(product))} in stock · ${hasSavedPrice(product) ? money(product.price) : 'Price unavailable'}</p>
             </div>
-            <div class="admin-product-fields">
-              <label>Stock quantity
-                <input type="number" min="0" max="1000000" step="0.001" value="${Number(product.stock || 0)}" aria-label="Stock quantity for ${escapeHTML(product.name)}" data-manage-stock="${product.id}" />
-              </label>
-              <label>Stock unit
-                <select aria-label="Stock unit for ${escapeHTML(product.name)}" data-manage-stock-unit="${product.id}">
-                  <option value="kg" ${(product.stockUnit || product.stock_unit) !== 'g' ? 'selected' : ''}>kg</option>
-                  <option value="g" ${(product.stockUnit || product.stock_unit) === 'g' ? 'selected' : ''}>g</option>
-                </select>
-              </label>
-              <label>Selling price (₹)
-                <input type="number" min="0.01" max="1000000" step="0.01" value="${Number(product.price || 0)}" aria-label="Selling price for ${escapeHTML(product.name)}" data-manage-price="${product.id}" />
-              </label>
-              <label>Barcode
-                <input type="text" maxlength="128" value="${escapeHTML(product.barcode || '')}" aria-label="Barcode for ${escapeHTML(product.name)}" data-manage-barcode="${product.id}" />
-              </label>
+            <div class="admin-stock-fields">
+              <input type="number" min="0" max="1000000" step="0.001" value="${Number(product.stock || 0)}" aria-label="Stock quantity for ${escapeHTML(product.name)}" data-manage-stock="${product.id}" />
+              <select aria-label="Stock unit for ${escapeHTML(product.name)}" data-manage-stock-unit="${product.id}">
+                <option value="kg" ${(product.stockUnit || product.stock_unit) !== 'g' ? 'selected' : ''}>kg</option>
+                <option value="g" ${(product.stockUnit || product.stock_unit) === 'g' ? 'selected' : ''}>g</option>
+              </select>
             </div>
-            <button class="secondary-btn" type="button" data-save-product="${product.id}">Save product</button>
+            <button class="secondary-btn" type="button" data-save-product="${product.id}" data-save-action="stock">Update stock</button>
+            <details class="admin-product-details">
+              <summary>Edit price and barcode</summary>
+              <div class="admin-product-fields">
+                <label>Selling price (₹)
+                  <input type="number" min="0.01" max="1000000" step="0.01" value="${Number(product.price || 0)}" aria-label="Selling price for ${escapeHTML(product.name)}" data-manage-price="${product.id}" />
+                </label>
+                <label>Barcode
+                  <input type="text" maxlength="128" value="${escapeHTML(product.barcode || '')}" aria-label="Barcode for ${escapeHTML(product.name)}" data-manage-barcode="${product.id}" />
+                </label>
+                <button class="secondary-btn" type="button" data-save-product="${product.id}" data-save-action="details">Save price and barcode</button>
+              </div>
+            </details>
           </div>
         `;
       }
@@ -1460,6 +1462,7 @@ async function loadManagementProducts() {
         </div>
       `;
     }).join('');
+    filterManagementProducts();
     if (state.user.role === 'admin') {
       document.getElementById('order-fulfillment-panel').classList.remove('hidden');
       document.getElementById('upi-review-panel').classList.remove('hidden');
@@ -1945,6 +1948,7 @@ function showRoleWorkspace(user) {
   managementPanel.classList.toggle('hidden', !privileged);
   if (privileged) {
     const admin = user.role === 'admin';
+    document.getElementById('management-search-wrap').classList.toggle('hidden', !admin);
     document.getElementById('management-role-label').textContent = admin ? 'Admin tools' : 'Vendor tools';
     document.getElementById('management-title').textContent = admin ? 'Store operations and helpline' : 'Incoming goods and pricing';
     document.getElementById('management-description').textContent = admin
@@ -2752,7 +2756,14 @@ async function logoutUser() {
   document.getElementById('login-modal').classList.remove('hidden');
 }
 
-async function updateManagedProduct(productId) {
+function filterManagementProducts() {
+  const search = document.getElementById('management-product-search').value.trim().toLowerCase();
+  document.querySelectorAll('#management-list [data-management-search]').forEach((row) => {
+    row.classList.toggle('hidden', !row.dataset.managementSearch.includes(search));
+  });
+}
+
+async function updateManagedProduct(productId, action) {
   if (!state.user || !['admin', 'vendor'].includes(state.user.role)) return;
   const admin = state.user.role === 'admin';
   const endpoint = admin
@@ -2763,10 +2774,12 @@ async function updateManagedProduct(productId) {
   if ((!admin && !input) || (admin && !stockInput)) return;
   const body = admin ? {
     stock: Number(stockInput.value),
-    stockUnit: document.querySelector(`[data-manage-stock-unit="${CSS.escape(String(productId))}"]`).value,
-    price: Number(document.querySelector(`[data-manage-price="${CSS.escape(String(productId))}"]`).value),
-    barcode: document.querySelector(`[data-manage-barcode="${CSS.escape(String(productId))}"]`).value
+    stockUnit: document.querySelector(`[data-manage-stock-unit="${CSS.escape(String(productId))}"]`).value
   } : { price: Number(input.value) };
+  if (admin && action === 'details') {
+    body.price = Number(document.querySelector(`[data-manage-price="${CSS.escape(String(productId))}"]`).value);
+    body.barcode = document.querySelector(`[data-manage-barcode="${CSS.escape(String(productId))}"]`).value;
+  }
   const response = await apiFetch(endpoint, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -2801,14 +2814,16 @@ async function updateManagedProduct(productId) {
       renderMarketplaceComparison();
     }
   }
-  showToast(admin ? 'Stock, price, and barcode updated.' : 'Price updated.');
+  showToast(admin
+    ? action === 'details' ? 'Price and barcode updated.' : 'Stock updated.'
+    : 'Price updated.');
   await fetchProducts();
   await loadManagementProducts();
 }
 
 async function init() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/service-worker.js?v=20261201-1')
+    navigator.serviceWorker.register('/service-worker.js?v=20261201-2')
       .catch((error) => console.error('Offline app support could not be enabled:', error));
   }
   document.getElementById('app-shell').classList.add('hidden');
@@ -3102,7 +3117,7 @@ async function init() {
     if (!button) return;
     button.disabled = true;
     try {
-      await updateManagedProduct(button.dataset.saveProduct);
+      await updateManagedProduct(button.dataset.saveProduct, button.dataset.saveAction);
     } catch (error) {
       console.error('Product update failed:', error);
       showToast(error.message || 'Product could not be updated.');
@@ -3110,6 +3125,7 @@ async function init() {
       button.disabled = false;
     }
   });
+  document.getElementById('management-product-search').addEventListener('input', filterManagementProducts);
   document.getElementById('upi-review-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-verify-upi-order]');
     if (button) verifyUpiOrder(button.dataset.verifyUpiOrder, button);
