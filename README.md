@@ -17,9 +17,9 @@ A full-stack grocery shopping platform with a polished storefront, AI-powered su
 - Purchased-item history with reminders when an item is due to expire in one or two days
 - Product prices and stock refresh across open storefronts every five seconds
 - Admin product management for saved selling prices and stock quantities
+- Admin and vendor expiry-date updates; vendors can link barcodes for inventory scanning
 - Saved catalogue prices are shown until changed by an admin or vendor; they are not live market quotes
 - 360° product viewer
-- Installable mobile PWA with an offline app shell
 - Order history and admin summary dashboard
 - Direct UPI QR checkout and Cash on Delivery
 - Local SQLite database for persistent product, order, and user data
@@ -50,10 +50,6 @@ Then open:
 http://localhost:3000
 ```
 
-### Install on a phone
-
-Tap **Get the app** on the website for device-specific install instructions. Mobile installation requires an HTTPS website address; a local address such as `http://192.168.x.x:3000` is only for testing and cannot install the app. On Android, use the install prompt or Chrome's **Install app** option. On iPhone/iPad, open the HTTPS site in Safari, tap **Share**, then **Add to Home Screen**. This creates an installable web app, not an APK download. The app shell can open offline, but product, account, checkout, and order data still require a network connection.
-
 ### Direct UPI QR checkout
 
 The checkout displays the shop QR image at `public/upi-qr.jpg`. Replace that file with the shop's QR to change the payment destination. Customers scan it with a UPI app and enter the exact order total shown in checkout. The app records the order as awaiting verification after the customer reports payment; an admin must check the merchant account and confirm receipt in the admin payment review panel. Cash on Delivery remains available. Never treat a customer-submitted confirmation as proof that money was received.
@@ -67,7 +63,7 @@ Customers can register from the login screen. Admin and vendor accounts cannot b
 | Admin | `admin@smartbasket.demo` | `SmartBasketAdminDemo2026!` |
 | Vendor | `vendor@smartbasket.demo` | `SmartBasketVendorDemo2026!` |
 
-These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock and prices and verify UPI receipts; vendors can update product prices. Accounts are provisioned automatically when the server starts.
+These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock, prices, expiry dates, and verify UPI receipts; vendors can update prices, expiry dates, and product barcode links. Accounts are provisioned automatically when the server starts.
 
 ### Deploying on Render
 
@@ -83,7 +79,7 @@ notepad .env
 npm start
 ```
 
-The Admin and Vendor login buttons accept the displayed demo credentials when demo mode is enabled, or the exact email/password configured in `.env`. Public privileged account creation remains disabled. Admins can update product stock and selling prices and manage customer helpline tickets. Customers see the latest saved prices and stock on the storefront; open storefronts refresh every five seconds. Vendors can record expected deliveries, add received quantities to product stock, update selling prices, and use the cost-plus price estimator (unit cost plus target margin).
+The Admin and Vendor login buttons accept the displayed demo credentials when demo mode is enabled, or the exact email/password configured in `.env`. Public privileged account creation remains disabled. Admins can update product stock, selling prices, and expiry dates, and manage customer helpline tickets. Customers see the latest saved prices, stock, and expiry dates on the storefront; open storefronts refresh every five seconds. Vendors can record expected deliveries, add received quantities to product stock, update selling prices and expiry dates, link product barcodes, and use the cost-plus price estimator (unit cost plus target margin). Vendors can scan linked product barcodes from the inventory tools to open the corresponding expiry editor. Camera scanning requires a supported browser, permission, and HTTPS; typing the barcode or using a handheld scanner remains available as a fallback.
 
 Customers can submit a support request from the Customer helpline section after logging in and track its status and the admin's reply there. Customers also get a once-per-day login popup for in-stock products expiring within three days, with a shortcut to each product. The vendor price estimate is calculated only from the cost and margin entered; it is not a live market price.
 

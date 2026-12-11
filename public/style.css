@@ -104,6 +104,122 @@
   margin-top: 14px;
 }
 
+.expiry-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--green-soft);
+}
+
+.expiry-tools p {
+  margin: 4px 0 0;
+}
+
+.barcode-lookup {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.barcode-lookup input,
+.product-expiry-fields input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+
+.scan-status {
+  min-height: 1.25em;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.product-expiry-details {
+  grid-column: 1 / -1;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.product-expiry-details summary {
+  width: fit-content;
+  color: var(--primary-dark);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.product-expiry-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.product-expiry-fields label,
+.barcode-lookup-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.product-expiry-fields button {
+  grid-column: 1 / -1;
+}
+
+.management-row.is-scan-match {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(25, 155, 94, 0.16);
+}
+
+.barcode-scanner-card {
+  width: min(560px, 100%);
+}
+
+.barcode-scanner-video {
+  width: 100%;
+  max-height: 55vh;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  background: #101820;
+  object-fit: cover;
+}
+
+.barcode-scanner-video[hidden] {
+  display: none;
+}
+
+.barcode-lookup-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.barcode-lookup-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+
 .order-status-controls {
   display: grid;
   grid-template-columns: minmax(100px, 1fr) auto;
@@ -2356,39 +2472,6 @@ img { max-width: 100%; display: block; }
 
 .toast.hidden { display: none; }
 
-.install-app-btn {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 9px 12px;
-  background: white;
-  color: var(--green);
-  font-weight: 700;
-}
-
-.install-app-card {
-  width: min(520px, 100%);
-}
-
-.install-app-help {
-  margin: 14px 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--soft);
-  line-height: 1.7;
-}
-
-.install-app-help ol {
-  margin: 0;
-  padding-left: 22px;
-}
-
-.install-app-help p { margin: 0; }
-
-.install-app-tip {
-  color: var(--primary-dark);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .delivery-route.rider-moving .delivery-bike {
     animation: none;
@@ -2505,6 +2588,25 @@ img { max-width: 100%; display: block; }
 
   .admin-product-fields button {
     grid-column: 1 / -1;
+  }
+
+  .expiry-tools {
+    grid-template-columns: 1fr;
+  }
+
+  .expiry-tools > button,
+  .barcode-lookup,
+  .barcode-lookup-form > button {
+    width: 100%;
+  }
+
+  .barcode-lookup-form,
+  .product-expiry-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .product-expiry-fields button {
+    grid-column: auto;
   }
 
   .management-row button {

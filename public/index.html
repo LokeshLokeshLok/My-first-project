@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=20261130-1" />
+    <link rel="stylesheet" href="style.css?v=20261206-4" />
   </head>
   <body>
     <div class="top-strip">
@@ -43,7 +43,6 @@
 
           <div class="header-actions">
             <span class="user-pill" id="user-pill">Guest</span>
-            <button class="install-app-btn" type="button" data-install-app>Get the app</button>
             <button class="login-btn" id="login-btn">Login</button>
             <button class="cart-btn" id="cart-btn">
               <span>Cart</span>
@@ -81,7 +80,6 @@
             </p>
             <div class="hero-buttons">
               <button class="primary-btn" id="shop-now-btn">Shop now</button>
-              <button class="secondary-btn" type="button" data-install-app>Get the app</button>
               <button class="secondary-btn" id="face-login-btn">Face login</button>
             </div>
             <div class="mini-metrics">
@@ -311,10 +309,22 @@
         </div>
         <div class="stats-grid hidden" id="stats-grid"></div>
         <p id="management-description" class="muted-copy"></p>
-        <label class="management-search hidden" id="management-search-wrap">
+        <label class="management-search" id="management-search-wrap">
           Find a product by name or category
           <input id="management-product-search" type="search" placeholder="Search products..." autocomplete="off" />
         </label>
+        <div class="expiry-tools" id="management-expiry-tools">
+          <div>
+            <strong>Quick expiry update</strong>
+            <p class="muted-copy">Scan a saved product barcode, then enter its package expiry date below.</p>
+          </div>
+          <button class="secondary-btn" id="scan-barcode-btn" type="button">Scan with phone camera</button>
+          <label class="barcode-lookup">
+            Barcode
+            <input id="barcode-lookup" type="search" placeholder="Enter or scan barcode with a handheld scanner" autocomplete="off" autocapitalize="off" />
+          </label>
+        </div>
+        <p id="barcode-scan-status" class="scan-status" aria-live="polite"></p>
         <div id="management-list" class="management-list"></div>
         <div id="order-fulfillment-panel" class="admin-only-work hidden">
           <div class="panel-top compact">
@@ -499,7 +509,6 @@
           <button type="submit" class="primary-btn wide" id="auth-submit">Create account</button>
           <button type="button" class="clear-link" id="forgot-password-btn">Forgot password?</button>
           <button type="button" class="clear-link auth-mode-toggle" id="auth-mode-toggle">Already have an account? Log in</button>
-          <button type="button" class="secondary-btn wide" data-install-app>Get the mobile app</button>
           <p id="auth-feedback" class="auth-feedback hidden" role="status" aria-live="polite"></p>
         </form>
         <form id="password-reset-panel" class="form-grid hidden">
@@ -568,18 +577,6 @@
           <button type="button" class="primary-btn wide" id="upi-payment-sent-btn">I have sent the payment</button>
           <button type="button" class="clear-link" id="upi-cancel-btn">Back to checkout</button>
         </div>
-      </div>
-    </div>
-
-    <div class="modal hidden" id="install-app-modal" role="dialog" aria-modal="true" aria-labelledby="install-app-title">
-      <div class="modal-card install-app-card">
-        <div class="modal-head">
-          <h3 id="install-app-title">Get the SmartBasket app</h3>
-          <button class="close-btn" type="button" data-close="install-app-modal" aria-label="Close">×</button>
-        </div>
-        <p class="muted-copy">Install SmartBasket on your home screen for an app-style experience. The installed app includes the same products, size and price choices, cart, account, UPI/Cash on Delivery checkout, and order tracking as this website.</p>
-        <div id="install-app-help" class="install-app-help" aria-live="polite"></div>
-        <p class="face-help">Your account stays with the website. Shopping, login, checkout, and live order updates still need an internet connection.</p>
       </div>
     </div>
 
@@ -652,11 +649,33 @@
       </div>
     </div>
 
+    <div class="modal hidden" id="barcode-scanner-modal" role="dialog" aria-modal="true" aria-labelledby="barcode-scanner-title">
+      <div class="modal-card barcode-scanner-card">
+        <div class="modal-head">
+          <div>
+            <p class="section-label" id="barcode-scanner-label">Product scanner</p>
+            <h3 id="barcode-scanner-title">Scan a barcode</h3>
+          </div>
+          <button class="close-btn" data-close="barcode-scanner-modal" type="button" aria-label="Close barcode scanner">×</button>
+        </div>
+        <video id="barcode-scanner-video" class="barcode-scanner-video" playsinline muted></video>
+        <p id="barcode-scanner-status" class="muted-copy" aria-live="polite">Starting camera…</p>
+        <form id="barcode-lookup-form" class="barcode-lookup-form">
+          <label>
+            Barcode
+            <input id="barcode-scanner-input" type="text" inputmode="numeric" maxlength="64" autocomplete="off" placeholder="Type a barcode or use a handheld scanner" />
+          </label>
+          <button class="primary-btn" type="submit">Find product</button>
+        </form>
+        <p class="muted-copy" id="barcode-scanner-help">Camera scanning needs permission and a secure HTTPS connection. You can also type a barcode or use a handheld scanner.</p>
+      </div>
+    </div>
+
     <div id="toast" class="toast hidden"></div>
 
     <script src="product-options.js"></script>
     <script src="recipe-catalog.js?v=20261112-1710"></script>
     <script src="/vendor/mediapipe/face_detection.js"></script>
-    <script src="app.js?v=20261201-4"></script>
+    <script src="app.js?v=20261206-4"></script>
   </body>
 </html>

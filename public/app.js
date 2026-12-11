@@ -1,5 +1,6 @@
 const state = {
   products: [],
+  managementProducts: [],
   filteredProducts: [],
   cart: [],
   compare: [],
@@ -30,7 +31,13 @@ let faceDetector = null;
 let faceDetectorReady = null;
 let faceDetectionResult = [];
 let faceAuthStarting = false;
-let pendingInstallPrompt = null;
+let barcodeScannerStream = null;
+let barcodeDetector = null;
+let barcodeScanFrame = null;
+let barcodeScanActive = false;
+let activeBarcodeVideo = null;
+let activeBarcodeStatus = null;
+let barcodeScanRequestId = 0;
 const featuredRecipeSeeds = [
   {
     id: 'veg-pulao',
@@ -112,48 +119,6 @@ let selectedRecipeId = null;
 let recipeServings = 1;
 let recipePage = 0;
 const recipePageSize = 36;
-
-function showInstallAppInstructions() {
-  const help = document.getElementById('install-app-help');
-  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true;
-  const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  const needsHttps = location.protocol !== 'https:' && !isLocalhost;
-
-  if (isStandalone) {
-    help.innerHTML = '<p class="install-app-tip"><strong>SmartBasket is already installed.</strong> Open it from your home screen to use the app.</p>';
-  } else if (needsHttps) {
-    help.innerHTML = '<p class="install-app-tip"><strong>This phone-test link cannot install the app.</strong> It uses HTTP, and mobile browsers require an HTTPS website to install SmartBasket. The app is not an APK download. Publish it to an HTTPS address, open that address on your phone, then tap <strong>Get the app</strong> again.</p>';
-  } else if (isIos) {
-    help.innerHTML = '<ol><li>Open this website in <strong>Safari</strong>.</li><li>Tap the <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li></ol>';
-  } else if (isAndroid) {
-    help.innerHTML = '<ol><li>Open this website in <strong>Chrome</strong>.</li><li>Tap the browser menu (⋮).</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>, then confirm.</li></ol>';
-  } else {
-    help.innerHTML = '<p>Open this website in your mobile browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On iPhone/iPad, use Safari’s Share button.</p>';
-  }
-  openModal('install-app-modal');
-}
-
-async function handleInstallApp() {
-  if (pendingInstallPrompt) {
-    const installPrompt = pendingInstallPrompt;
-    pendingInstallPrompt = null;
-    try {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        document.querySelectorAll('[data-install-app]').forEach((button) => button.classList.add('hidden'));
-      }
-    } catch (error) {
-      console.error('SmartBasket install prompt failed:', error);
-      showInstallAppInstructions();
-    }
-    return;
-  }
-  showInstallAppInstructions();
-}
 
 const els = {
   productGrid: document.getElementById('product-grid'),
@@ -1273,15 +1238,33 @@ async function loadManagementProducts() {
     const response = await apiFetch(endpoint);
     const products = await response.json();
     if (!response.ok) throw new Error(products.message || 'Could not load products.');
+    state.managementProducts = products;
 
     document.getElementById('management-list').innerHTML = products.map((product) => {
       const admin = state.user.role === 'admin';
+      const expiryStatus = getExpiryStatus(product.expiryDate);
+      const expiryEditor = `
+        <details class="product-expiry-details">
+          <summary>Expiry: ${escapeHTML(formatExpiryDate(product.expiryDate))} · ${escapeHTML(expiryStatus.label)}</summary>
+          <div class="product-expiry-fields">
+            <label>Expiry date
+              <input type="date" value="${escapeHTML(product.expiryDate || '')}" required aria-label="Expiry date for ${escapeHTML(product.name)}" data-manage-expiry="${product.id}" />
+            </label>
+            ${admin ? '' : `
+              <label>Product barcode
+                <input type="text" maxlength="64" value="${escapeHTML(product.barcode || '')}" autocomplete="off" aria-label="Barcode for ${escapeHTML(product.name)}" data-manage-barcode="${product.id}" />
+              </label>
+            `}
+            <button class="secondary-btn" type="button" data-save-expiry="${product.id}">${admin ? 'Save expiry date' : 'Save expiry date &amp; barcode'}</button>
+          </div>
+        </details>
+      `;
       const vendorPriceStatus = hasSavedPrice(product)
         ? `Saved price: ${money(product.price)}`
         : 'No saved price yet';
       if (admin) {
         return `
-          <div class="management-row admin-management-row" data-management-search="${escapeHTML(`${product.name} ${product.category}`.toLowerCase())}">
+          <div class="management-row admin-management-row" data-product-row="${product.id}" data-management-search="${escapeHTML(`${product.name} ${product.category}`.toLowerCase())}">
             <div>
               <strong>${escapeHTML(product.name)}</strong>
               <p>${escapeHTML(product.category)} · ${escapeHTML(formatStock(product))} in stock · ${hasSavedPrice(product) ? money(product.price) : 'Price unavailable'}</p>
@@ -1297,18 +1280,20 @@ async function loadManagementProducts() {
                 <button class="secondary-btn" type="button" data-save-product="${product.id}" data-save-action="details">Save price</button>
               </div>
             </details>
+            ${expiryEditor}
           </div>
         `;
       }
       const value = product.price ?? '';
       return `
-        <div class="management-row">
+        <div class="management-row" data-product-row="${product.id}" data-management-search="${escapeHTML(`${product.name} ${product.category}`.toLowerCase())}">
           <div>
             <strong>${escapeHTML(product.name)}</strong>
             <p>${escapeHTML(product.category)} · ${product.stock} in stock · ${vendorPriceStatus}</p>
           </div>
           <input type="number" min="0.01" step="0.01" value="${value}" aria-label="Product price for ${escapeHTML(product.name)}" data-manage-value="${product.id}" />
           <button class="secondary-btn" type="button" data-save-product="${product.id}">Update price</button>
+          ${expiryEditor}
         </div>
       `;
     }).join('');
@@ -1798,12 +1783,13 @@ function showRoleWorkspace(user) {
   managementPanel.classList.toggle('hidden', !privileged);
   if (privileged) {
     const admin = user.role === 'admin';
-    document.getElementById('management-search-wrap').classList.toggle('hidden', !admin);
+    document.getElementById('management-search-wrap').classList.remove('hidden');
     document.getElementById('management-role-label').textContent = admin ? 'Admin tools' : 'Vendor tools';
     document.getElementById('management-title').textContent = admin ? 'Store operations and helpline' : 'Incoming goods and pricing';
     document.getElementById('management-description').textContent = admin
-      ? 'Update product stock and selling prices, review customer issues, and manage payment verification.'
-      : 'Track deliveries and update product prices whenever needed.';
+      ? 'Update product stock, expiry dates, and selling prices; review customer issues and payment verification.'
+      : 'Track deliveries, update product prices and expiry dates, and scan product barcodes from your phone.';
+    document.getElementById('management-expiry-tools').classList.toggle('hidden', admin);
     document.getElementById('stats-grid').classList.toggle('hidden', !admin);
     document.getElementById('order-fulfillment-panel').classList.toggle('hidden', !admin);
     document.getElementById('upi-review-panel').classList.toggle('hidden', !admin);
@@ -2533,6 +2519,7 @@ function openModal(id) {
 
 function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
+  if (id === 'barcode-scanner-modal') stopBarcodeScanner();
   if (id === 'tracking-modal') state.trackingOrderId = null;
   if (id === 'login-modal') {
     if (faceStream) faceStream.getTracks().forEach((track) => track.stop());
@@ -2612,6 +2599,42 @@ function filterManagementProducts() {
   });
 }
 
+async function updateManagedExpiry(productId) {
+  if (!state.user || !['admin', 'vendor'].includes(state.user.role)) return;
+  const dateInput = document.querySelector(`[data-manage-expiry="${CSS.escape(String(productId))}"]`);
+  const barcodeInput = document.querySelector(`[data-manage-barcode="${CSS.escape(String(productId))}"]`);
+  if (!dateInput || !dateInput.value || (state.user.role === 'vendor' && !barcodeInput)) {
+    throw new Error('Choose a valid expiry date before saving.');
+  }
+
+  const endpoint = state.user.role === 'admin'
+    ? `/api/admin/products/${encodeURIComponent(productId)}/expiry`
+    : `/api/vendor/products/${encodeURIComponent(productId)}/expiry`;
+  const body = { expiryDate: dateInput.value };
+  if (state.user.role === 'vendor') body.barcode = barcodeInput.value;
+  const response = await apiFetch(endpoint, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Product expiry could not be updated.');
+  }
+
+  const updated = result.product;
+  state.managementProducts = state.managementProducts.map((product) =>
+    Number(product.id) === Number(productId) ? { ...product, ...updated } : product
+  );
+  state.products = state.products.map((product) =>
+    Number(product.id) === Number(productId)
+      ? { ...product, expiryDate: updated.expiryDate, barcode: updated.barcode }
+      : product
+  );
+  showToast('Expiry date and barcode saved.');
+  await Promise.all([fetchProducts(), loadManagementProducts()]);
+}
+
 async function updateManagedProduct(productId, action) {
   if (!state.user || !['admin', 'vendor'].includes(state.user.role)) return;
   const admin = state.user.role === 'admin';
@@ -2668,9 +2691,158 @@ async function updateManagedProduct(productId, action) {
   await loadManagementProducts();
 }
 
+function stopBarcodeScanner() {
+  barcodeScanRequestId += 1;
+  barcodeScanActive = false;
+  if (barcodeScanFrame !== null) {
+    cancelAnimationFrame(barcodeScanFrame);
+    barcodeScanFrame = null;
+  }
+  if (barcodeScannerStream) {
+    barcodeScannerStream.getTracks().forEach((track) => track.stop());
+    barcodeScannerStream = null;
+  }
+  if (activeBarcodeVideo) {
+    activeBarcodeVideo.srcObject = null;
+    activeBarcodeVideo.hidden = true;
+    activeBarcodeVideo = null;
+  }
+  activeBarcodeStatus = null;
+}
+
+function focusManagementProduct(product) {
+  const row = document.querySelector(`[data-product-row="${CSS.escape(String(product.id))}"]`);
+  if (!row) {
+    showToast('That product is not available in the management list.');
+    return;
+  }
+  const search = document.getElementById('management-product-search');
+  search.value = product.name;
+  filterManagementProducts();
+  document.querySelectorAll('#management-list .is-scan-match').forEach((item) => item.classList.remove('is-scan-match'));
+  row.classList.add('is-scan-match');
+  const details = row.querySelector('.product-expiry-details');
+  if (details) details.open = true;
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const expiryInput = row.querySelector('[data-manage-expiry]');
+  if (expiryInput) {
+    expiryInput.focus({ preventScroll: true });
+    document.getElementById('barcode-scan-status').textContent =
+      `Found ${product.name}. Check the package date, then save the expiry and barcode.`;
+  }
+}
+
+async function resolveScannedBarcode(value) {
+  const barcode = String(value || '').trim();
+  if (!barcode) {
+    showToast('Scan or enter a barcode first.');
+    return;
+  }
+  document.getElementById('barcode-scanner-input').value = barcode;
+  document.getElementById('barcode-lookup').value = barcode;
+  const product = state.managementProducts.find((item) =>
+    String(item.barcode || '') === barcode
+  );
+  closeModal('barcode-scanner-modal');
+  if (product) {
+    focusManagementProduct(product);
+    return;
+  }
+  document.getElementById('barcode-scan-status').textContent =
+    `No product is linked to barcode ${barcode}. Search for its product, open “Expiry & barcode”, save this barcode once, then scan it next time.`;
+  showToast('Barcode not linked yet. Add it to the matching product first.');
+}
+
+async function detectBarcodeFrame() {
+  if (!barcodeScanActive || !barcodeDetector) return;
+  try {
+    const detected = await barcodeDetector.detect(activeBarcodeVideo);
+    if (!barcodeScanActive) return;
+    if (detected.length && detected[0].rawValue) {
+      stopBarcodeScanner();
+      resolveScannedBarcode(detected[0].rawValue);
+      return;
+    }
+  } catch (error) {
+    if (!barcodeScanActive) return;
+    console.error('Barcode detection failed:', error);
+    activeBarcodeStatus.textContent =
+      'The camera could not read this barcode. Try better lighting or enter the code below.';
+    stopBarcodeScanner();
+    return;
+  }
+  barcodeScanFrame = requestAnimationFrame(detectBarcodeFrame);
+}
+
+async function openBarcodeScanner() {
+  stopBarcodeScanner();
+  openModal('barcode-scanner-modal');
+  const status = document.getElementById('barcode-scanner-status');
+  const video = document.getElementById('barcode-scanner-video');
+  const input = document.getElementById('barcode-scanner-input');
+  document.getElementById('barcode-scanner-label').textContent = 'Vendor inventory scanner';
+  document.getElementById('barcode-scanner-title').textContent = 'Find a product';
+  document.getElementById('barcode-scanner-help').textContent =
+    'Camera scanning needs permission and a secure HTTPS connection. You can also type a barcode or use a handheld scanner.';
+  document.querySelector('#barcode-lookup-form button[type="submit"]').textContent = 'Find product';
+  input.value = '';
+  video.hidden = true;
+  status.textContent = 'Starting camera…';
+  const scanRequestId = ++barcodeScanRequestId;
+
+  if (!('BarcodeDetector' in window)) {
+    status.textContent = 'Camera barcode scanning is not supported in this browser. Type a barcode below or use a handheld scanner.';
+    input.focus();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    status.textContent = 'Camera access is unavailable here. Open this site over HTTPS, or type a barcode below.';
+    input.focus();
+    return;
+  }
+
+  try {
+    const formats = await window.BarcodeDetector.getSupportedFormats();
+    if (scanRequestId !== barcodeScanRequestId) return;
+    const preferredFormats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf', 'qr_code', 'data_matrix'];
+    const supportedFormats = preferredFormats.filter((format) => formats.includes(format));
+    if (!supportedFormats.length) {
+      status.textContent = 'This camera cannot read common product barcodes. Type a barcode below or use a handheld scanner.';
+      input.focus();
+      return;
+    }
+    barcodeDetector = new window.BarcodeDetector({ formats: supportedFormats });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    if (scanRequestId !== barcodeScanRequestId) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    barcodeScannerStream = stream;
+    activeBarcodeVideo = video;
+    activeBarcodeStatus = status;
+    video.srcObject = barcodeScannerStream;
+    video.hidden = false;
+    await video.play();
+    status.textContent = 'Point your rear camera at the product barcode.';
+    barcodeScanActive = true;
+    barcodeScanFrame = requestAnimationFrame(detectBarcodeFrame);
+  } catch (error) {
+    if (scanRequestId !== barcodeScanRequestId) return;
+    console.error('Barcode scanner could not start:', error);
+    stopBarcodeScanner();
+    status.textContent = error.name === 'NotAllowedError'
+      ? 'Camera permission was denied. Allow camera access or type a barcode below.'
+      : 'The camera could not start. Type a barcode below or use a handheld scanner.';
+    input.focus();
+  }
+}
+
 async function init() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/service-worker.js?v=20261201-4')
+    navigator.serviceWorker.register('/service-worker.js?v=20261206-4')
       .catch((error) => console.error('Offline app support could not be enabled:', error));
   }
   document.getElementById('app-shell').classList.add('hidden');
@@ -2940,11 +3112,16 @@ async function init() {
     document.getElementById('checkout-form').classList.remove('hidden');
   });
   document.getElementById('management-list').addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-save-product]');
+    const expiryButton = event.target.closest('[data-save-expiry]');
+    const button = expiryButton || event.target.closest('[data-save-product]');
     if (!button) return;
     button.disabled = true;
     try {
-      await updateManagedProduct(button.dataset.saveProduct, button.dataset.saveAction);
+      if (expiryButton) {
+        await updateManagedExpiry(expiryButton.dataset.saveExpiry);
+      } else {
+        await updateManagedProduct(button.dataset.saveProduct, button.dataset.saveAction);
+      }
     } catch (error) {
       console.error('Product update failed:', error);
       showToast(error.message || 'Product could not be updated.');
@@ -2953,6 +3130,16 @@ async function init() {
     }
   });
   document.getElementById('management-product-search').addEventListener('input', filterManagementProducts);
+  document.getElementById('scan-barcode-btn').addEventListener('click', () => openBarcodeScanner());
+  document.getElementById('barcode-lookup').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    resolveScannedBarcode(event.currentTarget.value);
+  });
+  document.getElementById('barcode-lookup-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    resolveScannedBarcode(document.getElementById('barcode-scanner-input').value);
+  });
   document.getElementById('upi-review-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-verify-upi-order]');
     if (button) verifyUpiOrder(button.dataset.verifyUpiOrder, button);
@@ -3070,21 +3257,6 @@ async function init() {
   });
 
   document.querySelector('.search-btn').addEventListener('click', searchProducts);
-  window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault();
-    pendingInstallPrompt = event;
-    document.querySelectorAll('[data-install-app]').forEach((button) => {
-      button.textContent = 'Install app';
-    });
-  });
-  document.querySelectorAll('[data-install-app]').forEach((button) => {
-    button.addEventListener('click', handleInstallApp);
-  });
-  window.addEventListener('appinstalled', () => {
-    pendingInstallPrompt = null;
-    document.querySelectorAll('[data-install-app]').forEach((button) => button.classList.add('hidden'));
-    showToast('SmartBasket has been installed on this device.');
-  });
   readStoredSession();
   setUser(state.user);
   if (state.user) {
