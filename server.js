@@ -774,6 +774,7 @@ app.get('/api/payments/upi/config', (req, res) => {
   });
 });
 
+
 app.get('/api/auth/demo-accounts', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ enabled: false, accounts: {} });

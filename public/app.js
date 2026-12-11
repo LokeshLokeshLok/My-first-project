@@ -1856,13 +1856,28 @@ async function handleLogin(event) {
     const payload = registering
       ? { name, email, password }
       : { email, password, role: state.selectedRole };
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    const result = await res.json();
+    let res;
+    let result;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+      try {
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        const rawResult = await res.text();
+        result = rawResult ? JSON.parse(rawResult) : {};
+        break;
+      } catch (error) {
+        if (attempt === 1) throw error;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    }
     if (!res.ok || !result.success) {
       const feedback = document.getElementById('auth-feedback');
       feedback.textContent = result.message || 'Login failed.';
@@ -1891,9 +1906,9 @@ async function handleLogin(event) {
   } catch (error) {
     console.error('Authentication request failed:', error);
     const feedback = document.getElementById('auth-feedback');
-    feedback.textContent = 'Could not reach the server. Please try again.';
+    feedback.textContent = 'Could not reach the server. It may be starting or temporarily unavailable. Please try again.';
     feedback.classList.remove('hidden');
-    showToast('Could not reach the server. Please try again.');
+    showToast('Could not reach the server. It may be starting or temporarily unavailable.');
   }
 }
 
