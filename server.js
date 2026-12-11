@@ -249,7 +249,8 @@ async function provisionPrivilegedAccount(role) {
   const name = String(process.env[`${prefix}_NAME`] || role).trim();
   if (!email && !password) return;
   if (!email || !password || password.length < 12) {
-    throw new Error(`${prefix}_EMAIL and a ${prefix}_PASSWORD of at least 12 characters are required to configure ${role} access.`);
+    console.warn(`${prefix}_EMAIL and ${prefix}_PASSWORD are incomplete or invalid; ${role} demo login will remain available.`);
+    return;
   }
 
   const existing = await get('SELECT id FROM users WHERE email = ?', [email]);
@@ -268,7 +269,10 @@ async function provisionPrivilegedAccount(role) {
 }
 
 async function provisionDemoPrivilegedAccount(role) {
-  if (process.env[`${role.toUpperCase()}_EMAIL`] || process.env[`${role.toUpperCase()}_PASSWORD`]) return;
+  const prefix = role.toUpperCase();
+  const email = String(process.env[`${prefix}_EMAIL`] || '').trim();
+  const password = process.env[`${prefix}_PASSWORD`];
+  if (email && password && password.length >= 12) return;
   const account = demoPrivilegedAccounts[role];
   const existing = await get('SELECT id, role FROM users WHERE email = ?', [account.email]);
   if (existing && existing.role !== role) {

@@ -1860,7 +1860,7 @@ async function handleLogin(event) {
     let result;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+      const timeoutId = window.setTimeout(() => controller.abort(), 60000);
       try {
         res = await fetch(endpoint, {
           method: 'POST',
