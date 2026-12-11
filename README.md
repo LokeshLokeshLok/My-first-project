@@ -17,7 +17,7 @@ A full-stack grocery shopping platform with a polished storefront, AI-powered su
 - Purchased-item history with reminders when an item is due to expire in one or two days
 - Product prices and stock refresh across open storefronts every five seconds
 - Admin product management for saved selling prices and stock quantities
-- Admin and vendor expiry-date updates; vendors can link barcodes for inventory scanning
+- Admin and vendor expiry-date updates
 - Saved catalogue prices are shown until changed by an admin or vendor; they are not live market quotes
 - 360° product viewer
 - Order history and admin summary dashboard
@@ -63,7 +63,7 @@ Customers can register from the login screen. Admin and vendor accounts cannot b
 | Admin | `admin@smartbasket.demo` | `SmartBasketAdminDemo2026!` |
 | Vendor | `vendor@smartbasket.demo` | `SmartBasketVendorDemo2026!` |
 
-These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock, prices, expiry dates, and verify UPI receipts; vendors can update prices, expiry dates, and product barcode links. Accounts are provisioned automatically when the server starts.
+These shared demo credentials are for local testing only. Set `NODE_ENV=production` to disable demo accounts in production, or set `ENABLE_DEMO_ACCOUNTS=false`. Configure a real account in the local `.env` file using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, optional `ADMIN_NAME`, `VENDOR_EMAIL`, `VENDOR_PASSWORD`, and optional `VENDOR_NAME`. A configured account replaces that role's demo account. Privileged passwords must be at least 12 characters. The server hashes passwords and issues role-bound sessions. Admins can update stock, prices, expiry dates, and verify UPI receipts; vendors can update prices and expiry dates. Accounts are provisioned automatically when the server starts.
 
 ### Deploying on Render
 
@@ -79,7 +79,7 @@ notepad .env
 npm start
 ```
 
-The Admin and Vendor login buttons accept the displayed demo credentials when demo mode is enabled, or the exact email/password configured in `.env`. Public privileged account creation remains disabled. Admins can update product stock, selling prices, and expiry dates, and manage customer helpline tickets. Customers see the latest saved prices, stock, and expiry dates on the storefront; open storefronts refresh every five seconds. Vendors can record expected deliveries, add received quantities to product stock, update selling prices and expiry dates, link product barcodes, and use the cost-plus price estimator (unit cost plus target margin). Vendors can scan linked product barcodes from the inventory tools to open the corresponding expiry editor. Camera scanning requires a supported browser, permission, and HTTPS; typing the barcode or using a handheld scanner remains available as a fallback.
+The Admin and Vendor login buttons accept the displayed demo credentials when demo mode is enabled, or the exact email/password configured in `.env`. Public privileged account creation remains disabled. Admins can update product stock, selling prices, and expiry dates, and manage customer helpline tickets. Customers see the latest saved prices, stock, and expiry dates on the storefront; open storefronts refresh every five seconds. Vendors can record expected deliveries, add received quantities to product stock, update selling prices and expiry dates, and use the cost-plus price estimator (unit cost plus target margin).
 
 Customers can submit a support request from the Customer helpline section after logging in and track its status and the admin's reply there. Customers also get a once-per-day login popup for in-stock products expiring within three days, with a shortcut to each product. The vendor price estimate is calculated only from the cost and margin entered; it is not a live market price.
 
