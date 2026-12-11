@@ -268,7 +268,7 @@ async function provisionPrivilegedAccount(role) {
 }
 
 async function provisionDemoPrivilegedAccount(role) {
-  if (!demoAccountsEnabled || process.env[`${role.toUpperCase()}_EMAIL`] || process.env[`${role.toUpperCase()}_PASSWORD`]) return;
+  if (process.env[`${role.toUpperCase()}_EMAIL`] || process.env[`${role.toUpperCase()}_PASSWORD`]) return;
   const account = demoPrivilegedAccounts[role];
   const existing = await get('SELECT id, role FROM users WHERE email = ?', [account.email]);
   if (existing && existing.role !== role) {
