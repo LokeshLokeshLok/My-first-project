@@ -93,13 +93,7 @@ The marketplace comparison page shows saved SmartBasket prices only; other retai
 
 ## Accounts
 
-The fixed customer demo login is available in every environment:
-
-| Role | Email | Password |
-|---|---|---|
-| Customer | `customer@smartbasket.demo` | `SmartBasketCustomer2026!` |
-
-You can also create a customer account with your own name, email address, and password from the login screen. Use the same credentials to log in on future visits. The local face detector checks for a visible face on the device; it does not perform identity matching, and password login remains required. Camera access requires HTTPS and browser permission.
+Create a customer account with your own name, email address, and password from the login screen. Use those same credentials to log in on future visits. The local face detector checks for a visible face on the device; it does not perform identity matching, and password login remains required. Camera access requires HTTPS and browser permission.
 
 ## Notes
 
