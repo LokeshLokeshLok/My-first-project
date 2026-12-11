@@ -20,6 +20,11 @@ const otpRequestsByEmail = new Map();
 const otpRequestsByIp = new Map();
 const otpHashKey = crypto.randomBytes(32);
 const otpChallengeLifetimeMs = 10 * 60 * 1000;
+const demoCustomerAccount = {
+  name: 'Customer',
+  email: 'customer@smartbasket.demo',
+  password: 'SmartBasketCustomer2026!'
+};
 const demoPrivilegedAccounts = {
   admin: {
     email: 'admin@smartbasket.demo',
@@ -284,6 +289,22 @@ async function provisionDemoPrivilegedAccount(role) {
   }
 }
 
+async function provisionDemoCustomerAccount() {
+  const passwordHash = await hashPassword(demoCustomerAccount.password);
+  const existing = await get('SELECT id, role FROM users WHERE email = ?', [demoCustomerAccount.email]);
+  if (existing) {
+    await run(
+      'UPDATE users SET name = ?, password = ?, role = ?, avatar = ? WHERE id = ?',
+      [demoCustomerAccount.name, passwordHash, 'user', '👤', existing.id]
+    );
+  } else {
+    await run(
+      'INSERT INTO users (name, email, password, role, phone, avatar) VALUES (?, ?, ?, ?, ?, ?)',
+      [demoCustomerAccount.name, demoCustomerAccount.email, passwordHash, 'user', '', '👤']
+    );
+  }
+}
+
 async function createOrderRecord({
   userId,
   cart,
@@ -446,6 +467,10 @@ async function initDatabase() {
   if (!productColumns.some((column) => column.name === 'stock_unit')) {
     await run('ALTER TABLE products ADD COLUMN stock_unit TEXT');
   }
+  if (!productColumns.some((column) => column.name === 'barcode')) {
+    await run('ALTER TABLE products ADD COLUMN barcode TEXT');
+  }
+  await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode) WHERE barcode IS NOT NULL AND barcode <> ''");
   await run(`
     CREATE TABLE IF NOT EXISTS app_metadata (
       key TEXT PRIMARY KEY,
@@ -565,6 +590,7 @@ async function initDatabase() {
   await provisionPrivilegedAccount('vendor');
   await provisionDemoPrivilegedAccount('admin');
   await provisionDemoPrivilegedAccount('vendor');
+  await provisionDemoCustomerAccount();
 
   const productsCount = await get('SELECT COUNT(*) as count FROM products');
   if (!productsCount || productsCount.count === 0) {
@@ -998,7 +1024,9 @@ app.get('/api/products/:id', async (req, res) => {
 
 app.get('/api/admin/products', authenticate, requireRole('admin'), async (req, res) => {
   const products = await all(
-    `SELECT id, name, category, price, stock, unit, stock_unit AS stockUnit FROM products
+    `SELECT id, name, category, price, stock, unit, stock_unit AS stockUnit,
+            expiry_date AS expiryDate, barcode
+     FROM products
      WHERE name IS NOT NULL AND trim(name) <> ''
      ORDER BY name COLLATE NOCASE`
   );
@@ -1035,6 +1063,46 @@ app.patch('/api/admin/products/:id/stock', authenticate, requireRole('admin'), a
     res.status(500).json({ success: false, message: 'Product stock and price could not be updated.' });
   }
 });
+
+app.patch('/api/admin/products/:id/expiry', authenticate, requireRole('admin'), async (req, res) => {
+  await updateProductExpiry(req, res);
+});
+
+async function updateProductExpiry(req, res) {
+  const productId = Number(req.params.id);
+  const expiryDate = typeof req.body?.expiryDate === 'string' ? req.body.expiryDate : '';
+  const hasBarcode = typeof req.body?.barcode === 'string';
+  const barcode = hasBarcode ? req.body.barcode.trim() : '';
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(expiryDate) ? new Date(`${expiryDate}T00:00:00Z`) : null;
+  if (!Number.isSafeInteger(productId) || productId <= 0 ||
+      !parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== expiryDate ||
+      (hasBarcode && (barcode.length > 64 || (barcode !== '' && !/^[A-Za-z0-9._-]+$/.test(barcode))))) {
+    return res.status(400).json({
+      success: false,
+      message: 'Enter a valid expiry date and, if provided, a barcode containing only letters, numbers, dots, underscores, or hyphens.'
+    });
+  }
+
+  try {
+    const updateSql = hasBarcode
+      ? 'UPDATE products SET expiry_date = ?, barcode = ? WHERE id = ?'
+      : 'UPDATE products SET expiry_date = ? WHERE id = ?';
+    const updateValues = hasBarcode ? [expiryDate, barcode || null, productId] : [expiryDate, productId];
+    const result = await run(updateSql, updateValues);
+    if (!result.changes) return res.status(404).json({ success: false, message: 'Product not found.' });
+    const product = await get(
+      'SELECT id, name, expiry_date AS expiryDate, barcode FROM products WHERE id = ?',
+      [productId]
+    );
+    res.json({ success: true, product });
+  } catch (error) {
+    if (error.code === 'SQLITE_CONSTRAINT' && /UNIQUE constraint failed: products\.barcode/.test(error.message)) {
+      return res.status(409).json({ success: false, message: 'That barcode is already linked to another product.' });
+    }
+    console.error('Product expiry update failed:', error);
+    res.status(500).json({ success: false, message: 'Product expiry could not be updated.' });
+  }
+}
 
 app.get('/api/support/tickets', authenticate, requireRole('user'), async (req, res) => {
   try {
@@ -1271,7 +1339,8 @@ app.patch('/api/admin/orders/:id/verify-upi', authenticate, requireRole('admin')
 
 app.get('/api/vendor/products', authenticate, requireRole('vendor'), async (req, res) => {
   const products = await all(
-    `SELECT id, name, category, price, stock, unit FROM products
+    `SELECT id, name, category, price, stock, unit, expiry_date AS expiryDate, barcode
+     FROM products
      WHERE name IS NOT NULL AND trim(name) <> ''
      ORDER BY name COLLATE NOCASE`
   );
@@ -1384,6 +1453,10 @@ app.patch('/api/vendor/products/:id/price', authenticate, requireRole('vendor'),
     console.error('Product price update failed:', error);
     res.status(500).json({ success: false, message: 'Product price could not be updated.' });
   }
+});
+
+app.patch('/api/vendor/products/:id/expiry', authenticate, requireRole('vendor'), async (req, res) => {
+  await updateProductExpiry(req, res);
 });
 
 app.get('/api/expiry-alerts', async (req, res) => {

@@ -1806,6 +1806,7 @@ function updateAuthRoleHint() {
   loginIdInput.setAttribute('type', privileged ? 'text' : 'email');
   loginIdInput.autocomplete = privileged ? 'username' : 'email';
   loginIdInput.placeholder = privileged ? 'Enter your user ID' : 'name@example.com';
+  document.getElementById('customer-demo-login').classList.toggle('hidden', privileged || authMode !== 'login');
   document.getElementById('auth-mode-toggle').classList.toggle('hidden', privileged && authMode === 'login');
   document.getElementById('forgot-password-btn').classList.toggle('hidden', authMode !== 'login');
   document.getElementById('auth-feedback').classList.add('hidden');
